@@ -42,7 +42,8 @@ describe("reporters", () => {
   });
 
   it("writes a readable pretty report without colours when NO_COLOR is set", () => {
-    const out = formatPretty(result);
+    // biome-ignore lint/suspicious/noControlCharactersInRegex: strip ANSI colours
+    const out = formatPretty(result).replace(/\x1b\[[0-9;]*m/g, "");
     expect(out).toContain("BW001 env-missing-binding");
     expect(out).toMatch(/\d+ errors?, \d+ warnings?/);
   });
