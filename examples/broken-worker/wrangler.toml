@@ -1,0 +1,52 @@
+name = "orders-api"
+main = "src/index.ts"
+compatibility_date = "2024-06-01"
+
+[vars]
+API_HOST = "api.example.com"
+PAYMENTS_API_KEY = "demo-9f3Kq2Lx7Rw1Zt8Vb4Nc"
+
+[[kv_namespaces]]
+binding = "CACHE"
+id = "5c1f0e7a9b2d4c3e8f6a1b0c9d8e7f6a"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "orders"
+database_id = "1a2b3c4d-0000-4000-8000-000000000001"
+
+[[services]]
+binding = "AUTH"
+service = "auth-worker"
+
+[[durable_objects.bindings]]
+name = "CARTS"
+class_name = "Cart"
+
+[env.staging]
+[env.staging.vars]
+API_HOST = "staging.example.com"
+
+[[env.staging.kv_namespaces]]
+binding = "CACHE"
+id = "9e8d7c6b5a4f3e2d1c0b9a8f7e6d5c4b"
+
+[[env.staging.d1_databases]]
+binding = "DB"
+database_name = "orders"
+database_id = "1a2b3c4d-0000-4000-8000-000000000001"
+
+[[env.staging.services]]
+binding = "AUTH"
+service = "auth-worker"
+
+[env.production]
+routes = [{ pattern = "api.example.com", custom_domain = true }]
+
+[[env.production.d1_databases]]
+binding = "DB"
+database_name = "orders"
+database_id = "1a2b3c4d-0000-4000-8000-000000000001"
+
+[[env.production.r2_buckets]]
+binding = "UPLOADS"

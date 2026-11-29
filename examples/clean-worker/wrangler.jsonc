@@ -1,0 +1,22 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "links",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "vars": { "SITE_URL": "http://localhost:8787" },
+  "kv_namespaces": [{ "binding": "LINKS", "id": "0f1e2d3c4b5a69788796a5b4c3d2e1f0" }],
+  "secrets": { "required": ["ADMIN_TOKEN"] },
+  "env": {
+    "staging": {
+      "vars": { "SITE_URL": "https://staging.lnk.example" },
+      "kv_namespaces": [{ "binding": "LINKS", "id": "a1b2c3d4e5f60718293a4b5c6d7e8f90" }]
+    },
+    "production": {
+      "workers_dev": false,
+      "routes": [{ "pattern": "lnk.example", "custom_domain": true }],
+      "vars": { "SITE_URL": "https://lnk.example" },
+      "kv_namespaces": [{ "binding": "LINKS", "id": "ffeeddccbbaa99887766554433221100" }]
+    }
+  }
+}
