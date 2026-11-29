@@ -1,11 +1,7 @@
 name: docs
 
+# Manual until GitHub Pages is enabled (Settings > Pages > Source: GitHub Actions).
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'docs/**'
-      - '.github/workflows/docs.yml'
   workflow_dispatch:
 
 permissions:

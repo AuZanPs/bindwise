@@ -36,7 +36,7 @@ jobs:
         run: |
           node dist/cli.js check examples/clean-worker
           node dist/cli.js check examples/broken-worker --format sarif --output broken.sarif || test $? -eq 1
-          node -e 'const s=require("./broken.sarif");if(!s.runs[0].results.length)process.exit(1)'
+          node -e 'const s=JSON.parse(require("fs").readFileSync("broken.sarif","utf8"));if(!s.runs[0].results.length)process.exit(1)'
 
   action:
     name: GitHub Action (local build)

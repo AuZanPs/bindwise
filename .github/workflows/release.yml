@@ -1,8 +1,8 @@
 name: Release
 
+# Manual until the npm package is ready to publish (needs the NPM_TOKEN secret).
 on:
-  push:
-    branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: write
