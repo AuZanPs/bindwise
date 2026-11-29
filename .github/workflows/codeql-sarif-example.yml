@@ -21,7 +21,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile && pnpm build
       - run: node dist/cli.js check examples --format sarif --output bindwise.sarif || true
-      - uses: github/codeql-action/upload-sarif@v3
+      - uses: github/codeql-action/upload-sarif@v4
         with:
           sarif_file: bindwise.sarif
           category: bindwise
