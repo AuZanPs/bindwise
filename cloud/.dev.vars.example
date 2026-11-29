@@ -1,0 +1,4 @@
+# Copy to .dev.vars for `wrangler dev`. Names only; never commit real values.
+DODO_API_KEY=
+DODO_WEBHOOK_SECRET=
+TOKEN_ENCRYPTION_KEY=

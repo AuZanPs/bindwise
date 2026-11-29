@@ -1,0 +1,54 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "bindwise-cloud",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "build": { "command": "node scripts/build-dashboard.mjs" },
+  "observability": { "enabled": true },
+  "assets": {
+    "directory": "./public",
+    "html_handling": "drop-trailing-slash",
+    "not_found_handling": "404-page",
+    "run_worker_first": ["/api/*"]
+  },
+  "triggers": { "crons": ["*/5 * * * *"] },
+  "vars": {
+    "APP_URL": "http://localhost:8787",
+    "DODO_API_BASE": "https://test.dodopayments.com",
+    "DODO_PRODUCT_TEAM": "REPLACE_WITH_DODO_TEST_PRODUCT_TEAM",
+    "DODO_PRODUCT_BUSINESS": "REPLACE_WITH_DODO_TEST_PRODUCT_BUSINESS"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "bindwise-cloud-dev",
+      "database_id": "REPLACE_WITH_D1_ID",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "secrets": { "required": ["DODO_API_KEY", "DODO_WEBHOOK_SECRET", "TOKEN_ENCRYPTION_KEY"] },
+  "env": {
+    "production": {
+      "workers_dev": false,
+      // REPLACE cloud.example.com with your domain (route pattern and APP_URL).
+      "routes": [{ "pattern": "cloud.example.com", "custom_domain": true }],
+      "triggers": { "crons": ["*/5 * * * *"] },
+      "vars": {
+        "APP_URL": "https://cloud.example.com",
+        // Stays on Dodo test mode until live keys and live product ids are set.
+        "DODO_API_BASE": "https://test.dodopayments.com",
+        "DODO_PRODUCT_TEAM": "REPLACE_WITH_DODO_PRODUCT_TEAM",
+        "DODO_PRODUCT_BUSINESS": "REPLACE_WITH_DODO_PRODUCT_BUSINESS"
+      },
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "bindwise-cloud",
+          "database_id": "REPLACE_WITH_PRODUCTION_D1_ID",
+          "migrations_dir": "migrations"
+        }
+      ]
+    }
+  }
+}

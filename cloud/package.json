@@ -1,0 +1,33 @@
+{
+  "name": "bindwise-cloud",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Bindwise Cloud: hosted drift monitoring for Cloudflare Workers.",
+  "author": "Auzan PS (https://github.com/AuZanPs)",
+  "license": "UNLICENSED",
+  "type": "module",
+  "scripts": {
+    "dev": "pnpm build:dashboard && wrangler dev",
+    "build": "pnpm build:dashboard",
+    "build:dashboard": "node scripts/build-dashboard.mjs",
+    "watch:dashboard": "node scripts/build-dashboard.mjs --watch",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run --passWithNoTests",
+    "db:migrate:local": "wrangler d1 migrations apply DB --local",
+    "db:migrate:production": "wrangler d1 migrations apply DB --remote --env production",
+    "deploy": "pnpm build && wrangler deploy --env production"
+  },
+  "dependencies": {
+    "bindwise": "workspace:*",
+    "hono": "^4.13.23",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261129.1",
+    "@types/node": "^26.6.11",
+    "esbuild": "^0.28.2",
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.169.1"
+  }
+}
