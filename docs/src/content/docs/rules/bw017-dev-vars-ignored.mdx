@@ -1,0 +1,78 @@
+---
+title: BW017 dev-vars-ignored
+description: "Reports .dev.vars or .env files that exist but are not covered by .gitignore."
+---
+
+import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import RuleMeta from '../../../components/RuleMeta.astro';
+import { FileTree } from '@astrojs/starlight/components';
+
+<RuleMeta id="BW017" />
+
+## What it catches
+
+A `.dev.vars` file, a `.dev.vars.<environment>` file or a `.env` file next to a Wrangler config that is not matched by any `.gitignore` in the repository. `.dev.vars.example` is ignored by this rule, because it is meant to be committed.
+
+## Why it matters
+
+`wrangler dev` loads local secrets from `.dev.vars` (and `.env`). These are real API keys and database passwords. If the file is not ignored, the next `git add .` commits them, and once pushed they must be treated as leaked.
+
+<Aside type="caution">
+If the file was already committed, ignoring it does not remove it from history. Rotate the secrets it contained.
+</Aside>
+
+## Example report
+
+```txt
+error BW017 .dev.vars is not ignored by git
+   ┌─ apps/api/.dev.vars
+    │ not matched by any .gitignore
+    = fix add .dev.vars* and .env to .gitignore, and keep !.dev.vars.example
+```
+
+## Bad
+
+<FileTree>
+- apps/api/
+  - src/
+    - index.ts
+  - **.dev.vars** not ignored
+  - wrangler.jsonc
+- .gitignore
+</FileTree>
+
+```txt title=".gitignore"
+node_modules
+dist
+.wrangler
+```
+
+## Good
+
+```txt title=".gitignore"
+node_modules
+dist
+.wrangler
+
+# Local secrets for wrangler dev
+.dev.vars*
+!.dev.vars.example
+.env
+```
+
+## Configure or disable
+
+Change the severity, or turn the rule off, in `bindwise.json`:
+
+```json title="bindwise.json"
+{
+  "rules": { "dev-vars-ignored": "off" }
+}
+```
+
+The ID works too: `"BW017": "off"`. Severities are `off`, `info`, `warning` and `error`; see [Configuration](/bindwise/guides/configuration/#rules).
+
+## Related rules
+
+- [BW007 secret-in-vars](/bindwise/rules/bw007-secret-in-vars/)
+- [BW018 secrets-required](/bindwise/rules/bw018-secrets-required/)

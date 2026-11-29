@@ -1,0 +1,50 @@
+---
+import Terminal from './Terminal.astro';
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+---
+
+<section class="bw-hero not-content" aria-labelledby="bw-hero-title">
+	<div class="bw-hero-copy">
+		<p class="bw-eyebrow">Open-source linter for Cloudflare Workers</p>
+		<h1 id="bw-hero-title" class="bw-display" data-page-title>Find the binding production never&nbsp;got.</h1>
+		<p class="bw-lede">
+			Named Wrangler environments inherit none of your top-level bindings or <code>vars</code>. Bindwise reads every <code>wrangler.toml</code> and <code>wrangler.jsonc</code>, checks each environment against your Worker's source,
+			and compares the config with what is actually deployed.
+		</p>
+		<div class="bw-actions">
+			<a class="bw-btn bw-btn--primary" href={`${base}/getting-started/`}>Get started</a>
+			<button class="bw-cmd" type="button" data-copy="npx bindwise check" aria-label="Copy command: npx bindwise check">
+				<span class="prompt" aria-hidden="true">$</span>
+				<span>npx bindwise check</span>
+				<span class="bw-cmd-state" aria-live="polite">Copy</span>
+			</button>
+			<a class="bw-btn bw-btn--ghost" href="https://github.com/AuZanPs/bindwise">GitHub</a>
+		</div>
+		<ul class="bw-hero-meta" aria-label="Facts">
+			<li>MIT licensed</li>
+			<li>Node 20+</li>
+			<li>TOML, JSON and JSONC</li>
+			<li>18 rules</li>
+		</ul>
+	</div>
+	<div class="bw-hero-panel">
+		<Terminal />
+	</div>
+</section>
+
+<script>
+	document.querySelectorAll<HTMLButtonElement>('[data-copy]').forEach((button) => {
+		button.addEventListener('click', async () => {
+			const state = button.querySelector('.bw-cmd-state');
+			try {
+				await navigator.clipboard.writeText(button.dataset.copy ?? '');
+				if (state) state.textContent = 'Copied';
+			} catch {
+				if (state) state.textContent = 'Select';
+			}
+			setTimeout(() => {
+				if (state) state.textContent = 'Copy';
+			}, 1600);
+		});
+	});
+</script>

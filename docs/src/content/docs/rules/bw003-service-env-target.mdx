@@ -1,0 +1,132 @@
+---
+title: BW003 service-env-target
+description: "Reports a service binding inside a named environment that still targets the top-level Worker instead of its environment."
+---
+
+import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import RuleMeta from '../../../components/RuleMeta.astro';
+
+<RuleMeta id="BW003" />
+
+## What it catches
+
+A service binding inside `env.<name>` whose `service` is the same Worker name used by the top-level binding, with no explicit `environment`. Deploying with `--env staging` publishes a Worker named `<worker>-staging`, so the staging copy of a service is usually `auth-staging`, not `auth`.
+
+## Why it matters
+
+The binding resolves and every request succeeds, so nothing looks wrong. Staging traffic is quietly handled by the production `auth` Worker, with production data, production rate limits and production side effects. Test sign-ups end up in the production user table.
+
+## Example report
+
+```txt
+warning BW003 env.staging service "AUTH" targets "auth", the same Worker as the top level
+   ┌─ wrangler.toml
+ 12 │ [[env.staging.services]]
+ 13 │ binding = "AUTH"
+ 14 │ service = "auth"
+    │           ^^^^^^ staging calls the top-level Worker
+    = fix use service = "auth-staging", or set environment explicitly
+```
+
+## Bad
+
+<Tabs syncKey="config-format">
+<TabItem label="wrangler.toml">
+
+```toml title="wrangler.toml"
+name = "api"
+main = "src/index.ts"
+compatibility_date = "2026-10-01"
+
+[[services]]
+binding = "AUTH"
+service = "auth"
+
+[env.staging]
+
+[[env.staging.services]]
+binding = "AUTH"
+service = "auth"
+```
+
+</TabItem>
+<TabItem label="wrangler.jsonc">
+
+```jsonc title="wrangler.jsonc"
+{
+  "name": "api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-10-01",
+  "services": [{ "binding": "AUTH", "service": "auth" }],
+  "env": {
+    "staging": {
+      "services": [{ "binding": "AUTH", "service": "auth" }]
+    }
+  }
+}
+```
+
+</TabItem>
+</Tabs>
+
+
+## Good
+
+<Tabs syncKey="config-format">
+<TabItem label="wrangler.toml">
+
+```toml title="wrangler.toml"
+name = "api"
+main = "src/index.ts"
+compatibility_date = "2026-10-01"
+
+[[services]]
+binding = "AUTH"
+service = "auth"
+
+[env.staging]
+
+[[env.staging.services]]
+binding = "AUTH"
+service = "auth-staging"
+```
+
+</TabItem>
+<TabItem label="wrangler.jsonc">
+
+```jsonc title="wrangler.jsonc"
+{
+  "name": "api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-10-01",
+  "services": [{ "binding": "AUTH", "service": "auth" }],
+  "env": {
+    "staging": {
+      "services": [{ "binding": "AUTH", "service": "auth-staging" }]
+    }
+  }
+}
+```
+
+</TabItem>
+</Tabs>
+
+
+If staging really should call the production Worker, for example a shared read-only service, set `environment` on the binding to make the choice explicit and the warning goes away.
+
+## Configure or disable
+
+Change the severity, or turn the rule off, in `bindwise.json`:
+
+```json title="bindwise.json"
+{
+  "rules": { "service-env-target": "off" }
+}
+```
+
+The ID works too: `"BW003": "off"`. Severities are `off`, `info`, `warning` and `error`; see [Configuration](/bindwise/guides/configuration/#rules).
+
+## Related rules
+
+- [BW001 env-missing-binding](/bindwise/rules/bw001-env-missing-binding/)
+- [BW004 shared-resource](/bindwise/rules/bw004-shared-resource/)

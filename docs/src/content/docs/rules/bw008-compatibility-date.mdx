@@ -1,0 +1,109 @@
+---
+title: BW008 compatibility-date
+description: "Reports a compatibility_date that is missing, in the future, or older than compatibilityMaxAgeDays."
+---
+
+import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import RuleMeta from '../../../components/RuleMeta.astro';
+
+<RuleMeta id="BW008" />
+
+## What it catches
+
+A `compatibility_date` that is:
+
+- **missing**, at the top level and in the environment;
+- **in the future**, relative to the day the check runs;
+- **older** than [`compatibilityMaxAgeDays`](/bindwise/guides/configuration/#compatibilitymaxagedays) (default 365).
+
+## Why it matters
+
+The compatibility date decides which runtime behaviour changes apply to your Worker. A missing date leaves the choice to tooling defaults. A date in the future is usually a typo, and Wrangler rejects dates later than the version it ships with. A very old date means your Worker misses fixes and features that new code and libraries increasingly assume, and upgrading later means taking a year of changes at once.
+
+## Example report
+
+```txt
+warning BW008 compatibility_date "2024-06-01" is 911 days old
+   ┌─ wrangler.toml
+  3 │ compatibility_date = "2024-06-01"
+    │                      ^^^^^^^^^^^^ older than compatibilityMaxAgeDays (365)
+    = fix review the compatibility flags changelog and move the date forward
+```
+
+## Bad
+
+<Tabs syncKey="config-format">
+<TabItem label="wrangler.toml">
+
+```toml title="wrangler.toml"
+name = "acme-api"
+main = "src/index.ts"
+compatibility_date = "2024-06-01"
+```
+
+</TabItem>
+<TabItem label="wrangler.jsonc">
+
+```jsonc title="wrangler.jsonc"
+{
+  "name": "acme-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2024-06-01"
+}
+```
+
+</TabItem>
+</Tabs>
+
+
+## Good
+
+<Tabs syncKey="config-format">
+<TabItem label="wrangler.toml">
+
+```toml title="wrangler.toml"
+name = "acme-api"
+main = "src/index.ts"
+compatibility_date = "2026-10-01"
+```
+
+</TabItem>
+<TabItem label="wrangler.jsonc">
+
+```jsonc title="wrangler.jsonc"
+{
+  "name": "acme-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-10-01"
+}
+```
+
+</TabItem>
+</Tabs>
+
+
+Move the date forward deliberately, after reading Cloudflare's compatibility dates changelog for the range you are skipping, and test before deploying.
+
+## Configure or disable
+
+To allow older dates instead of disabling the rule, raise the limit:
+
+```json title="bindwise.json"
+{
+  "compatibilityMaxAgeDays": 730
+}
+```
+
+To turn it off entirely:
+
+```json title="bindwise.json"
+{
+  "rules": { "compatibility-date": "off" }
+}
+```
+
+The ID works too: `"BW008": "off"`. Severities are `off`, `info`, `warning` and `error`; see [Configuration](/bindwise/guides/configuration/#rules).
+
+## Related rules
+
+- [BW013 nodejs-compat](/bindwise/rules/bw013-nodejs-compat/)

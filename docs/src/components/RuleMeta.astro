@@ -1,0 +1,24 @@
+---
+import { rules } from '../data/rules.mjs';
+interface Props {
+	id: string;
+}
+const rule = rules.find((r) => r.id === Astro.props.id);
+if (!rule) throw new Error(`Unknown rule ${Astro.props.id}`);
+const scopeLabel: Record<string, string> = {
+	config: 'Wrangler config',
+	source: 'Config + source',
+	filesystem: 'Project files',
+};
+---
+
+<dl class="bw-rule-meta not-content">
+	<div><dt>ID</dt><dd>{rule.id}</dd></div>
+	<div><dt>Name</dt><dd>{rule.name}</dd></div>
+	<div>
+		<dt>Default</dt>
+		<dd><span class:list={['bw-sev', `bw-sev--${rule.severity}`]}>{rule.severity}</span></dd>
+	</div>
+	<div><dt>Category</dt><dd>{rule.category}</dd></div>
+	<div><dt>Reads</dt><dd>{scopeLabel[rule.scope]}</dd></div>
+</dl>

@@ -1,0 +1,136 @@
+---
+title: BW005 missing-resource-id
+description: "Reports KV, D1, R2 and Hyperdrive bindings with no resource ID or name, which automatic provisioning would create as new, empty resources."
+---
+
+import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import RuleMeta from '../../../components/RuleMeta.astro';
+
+<RuleMeta id="BW005" />
+
+## What it catches
+
+A binding with no resource identifier:
+
+| Binding | Missing field |
+| ------- | ------------- |
+| KV namespace | `id` |
+| D1 database | `database_id` |
+| R2 bucket | `bucket_name` |
+| Hyperdrive | `id` |
+
+## Why it matters
+
+Since Wrangler 4.45, `wrangler deploy` provisions resources automatically when a binding has no ID. That is convenient for a first deploy. It is a trap when the ID was lost in a copy-paste: instead of failing, the deploy creates a brand-new, empty database and binds production to it. The data is still there, in the old database, and the Worker can no longer see it.
+
+## Example report
+
+```txt
+warning BW005 env.production binding "DB" has no database_id
+   ┌─ wrangler.toml
+ 11 │ [[env.production.d1_databases]]
+ 12 │ binding = "DB"
+ 13 │ database_name = "acme-db"
+    │ ^ wrangler deploy will provision a new, empty database
+    = fix add database_id from `wrangler d1 list`
+```
+
+## Bad
+
+<Tabs syncKey="config-format">
+<TabItem label="wrangler.toml">
+
+```toml title="wrangler.toml"
+name = "acme-api"
+main = "src/index.ts"
+compatibility_date = "2026-10-01"
+
+[[env.production.d1_databases]]
+binding = "DB"
+database_name = "acme-db"
+```
+
+</TabItem>
+<TabItem label="wrangler.jsonc">
+
+```jsonc title="wrangler.jsonc"
+{
+  "name": "acme-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-10-01",
+  "env": {
+    "production": {
+      "d1_databases": [{ "binding": "DB", "database_name": "acme-db" }]
+    }
+  }
+}
+```
+
+</TabItem>
+</Tabs>
+
+
+## Good
+
+<Tabs syncKey="config-format">
+<TabItem label="wrangler.toml">
+
+```toml title="wrangler.toml"
+name = "acme-api"
+main = "src/index.ts"
+compatibility_date = "2026-10-01"
+
+[[env.production.d1_databases]]
+binding = "DB"
+database_name = "acme-db"
+database_id = "c3d0e2a1-6b7f-4a58-9e21-0f4d8b6c7a19"
+```
+
+</TabItem>
+<TabItem label="wrangler.jsonc">
+
+```jsonc title="wrangler.jsonc"
+{
+  "name": "acme-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-10-01",
+  "env": {
+    "production": {
+      "d1_databases": [
+        { "binding": "DB", "database_name": "acme-db", "database_id": "c3d0e2a1-6b7f-4a58-9e21-0f4d8b6c7a19" }
+      ]
+    }
+  }
+}
+```
+
+</TabItem>
+</Tabs>
+
+
+Find existing IDs with `wrangler kv namespace list`, `wrangler d1 list`, `wrangler r2 bucket list` and `wrangler hyperdrive list`.
+
+## Configure or disable
+
+If you rely on automatic provisioning for new projects, lower the rule to `info`:
+
+```json title="bindwise.json"
+{
+  "rules": { "missing-resource-id": "info" }
+}
+```
+
+To turn it off entirely:
+
+```json title="bindwise.json"
+{
+  "rules": { "missing-resource-id": "off" }
+}
+```
+
+The ID works too: `"BW005": "off"`. Severities are `off`, `info`, `warning` and `error`; see [Configuration](/bindwise/guides/configuration/#rules).
+
+## Related rules
+
+- [BW001 env-missing-binding](/bindwise/rules/bw001-env-missing-binding/)
+- [BW004 shared-resource](/bindwise/rules/bw004-shared-resource/)

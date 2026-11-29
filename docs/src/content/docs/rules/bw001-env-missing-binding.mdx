@@ -1,0 +1,149 @@
+---
+title: BW001 env-missing-binding
+description: "Reports a binding declared at the top level that a named Wrangler environment does not declare."
+---
+
+import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import RuleMeta from '../../../components/RuleMeta.astro';
+
+<RuleMeta id="BW001" />
+
+## What it catches
+
+A binding declared at the top level of the config that is missing from one or more named environments. Bindwise checks every binding type: KV namespaces, D1 databases, R2 buckets, Durable Objects, service bindings, queue producers, Workers AI, Vectorize, Hyperdrive, analytics engine datasets, dispatch namespaces, browser rendering and the rest.
+
+A binding counts as present if the environment declares a binding with the same name, of any kind. A binding with the same name but a different kind is reported by [`bindwise matrix`](/bindwise/reference/cli/#bindwise-matrix) as `≠`.
+
+## Why it matters
+
+Bindings are **non-inheritable** in Wrangler. `[env.production]` gets none of the top-level bindings, only the ones it declares. `wrangler dev` runs the top level, so the binding works locally, then `env.CACHE` is `undefined` in the deployed production Worker and the first request that uses it throws.
+
+## Example report
+
+```txt
+error BW001 env.production is missing binding "CACHE"
+   ┌─ wrangler.toml
+  5 │ [[kv_namespaces]]
+  6 │ binding = "CACHE"
+    ⋮
+ 10 │ [env.production]
+    │ ^^^^^^^^^^^^^^^^ not inherited: env.CACHE is undefined here
+    = fix add [[env.production.kv_namespaces]] with its own id
+```
+
+## Bad
+
+<Tabs syncKey="config-format">
+<TabItem label="wrangler.toml">
+
+```toml title="wrangler.toml"
+name = "acme-api"
+main = "src/index.ts"
+compatibility_date = "2026-10-01"
+
+[[kv_namespaces]]
+binding = "CACHE"
+id = "4f1c8e0a9b7d4c2e8f6a1b3c5d7e9f01"
+
+[env.production]
+routes = [{ pattern = "api.acme.dev", custom_domain = true }]
+```
+
+</TabItem>
+<TabItem label="wrangler.jsonc">
+
+```jsonc title="wrangler.jsonc"
+{
+  "name": "acme-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-10-01",
+  "kv_namespaces": [
+    { "binding": "CACHE", "id": "4f1c8e0a9b7d4c2e8f6a1b3c5d7e9f01" }
+  ],
+  "env": {
+    "production": {
+      "routes": [{ "pattern": "api.acme.dev", "custom_domain": true }]
+    }
+  }
+}
+```
+
+</TabItem>
+</Tabs>
+
+
+## Good
+
+<Tabs syncKey="config-format">
+<TabItem label="wrangler.toml">
+
+```toml title="wrangler.toml"
+name = "acme-api"
+main = "src/index.ts"
+compatibility_date = "2026-10-01"
+
+[[kv_namespaces]]
+binding = "CACHE"
+id = "4f1c8e0a9b7d4c2e8f6a1b3c5d7e9f01"
+
+[env.production]
+routes = [{ pattern = "api.acme.dev", custom_domain = true }]
+
+[[env.production.kv_namespaces]]
+binding = "CACHE"
+id = "9a0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d"
+```
+
+</TabItem>
+<TabItem label="wrangler.jsonc">
+
+```jsonc title="wrangler.jsonc"
+{
+  "name": "acme-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-10-01",
+  "kv_namespaces": [
+    { "binding": "CACHE", "id": "4f1c8e0a9b7d4c2e8f6a1b3c5d7e9f01" }
+  ],
+  "env": {
+    "production": {
+      "routes": [{ "pattern": "api.acme.dev", "custom_domain": true }],
+      "kv_namespaces": [
+        { "binding": "CACHE", "id": "9a0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d" }
+      ]
+    }
+  }
+}
+```
+
+</TabItem>
+</Tabs>
+
+
+Give each environment its own resource. Reusing the top-level ID in production is reported by [BW004](/bindwise/rules/bw004-shared-resource/).
+
+## Configure or disable
+
+If an environment intentionally lacks a binding, and the code checks for it before use, you can narrow the check to the environments you care about with `--env`, or lower the severity:
+
+```json title="bindwise.json"
+{
+  "rules": { "env-missing-binding": "info" }
+}
+```
+
+To turn it off entirely:
+
+```json title="bindwise.json"
+{
+  "rules": { "env-missing-binding": "off" }
+}
+```
+
+The ID works too: `"BW001": "off"`. Severities are `off`, `info`, `warning` and `error`; see [Configuration](/bindwise/guides/configuration/#rules).
+
+## Related rules
+
+- [BW002 env-missing-var](/bindwise/rules/bw002-env-missing-var/)
+- [BW004 shared-resource](/bindwise/rules/bw004-shared-resource/)
+- [BW011 undeclared-binding](/bindwise/rules/bw011-undeclared-binding/)

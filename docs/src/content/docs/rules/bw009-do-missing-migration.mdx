@@ -1,0 +1,119 @@
+---
+title: BW009 do-missing-migration
+description: "Reports Durable Object bindings for local classes that no migration creates."
+---
+
+import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import RuleMeta from '../../../components/RuleMeta.astro';
+
+<RuleMeta id="BW009" />
+
+## What it catches
+
+A Durable Object binding whose `class_name` is defined by this Worker (no `script_name`) but does not appear in any migration's `new_classes`, `new_sqlite_classes` or `renamed_classes` (as `to`).
+
+## Why it matters
+
+Durable Object classes must be created by a migration before a Worker can use them. Without one, the deploy fails, often after the rest of a release has gone out. Adding a class and forgetting the migration is easy because local development does not need it.
+
+## Example report
+
+```txt
+error BW009 Durable Object class "ChatRoom" has no migration
+   ┌─ wrangler.toml
+  6 │ [[durable_objects.bindings]]
+  7 │ name = "ROOMS"
+  8 │ class_name = "ChatRoom"
+    │              ^^^^^^^^^^ not created by any [[migrations]] entry
+    = fix add a migration with new_sqlite_classes = ["ChatRoom"]
+```
+
+## Bad
+
+<Tabs syncKey="config-format">
+<TabItem label="wrangler.toml">
+
+```toml title="wrangler.toml"
+name = "chat"
+main = "src/index.ts"
+compatibility_date = "2026-10-01"
+
+[[durable_objects.bindings]]
+name = "ROOMS"
+class_name = "ChatRoom"
+```
+
+</TabItem>
+<TabItem label="wrangler.jsonc">
+
+```jsonc title="wrangler.jsonc"
+{
+  "name": "chat",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-10-01",
+  "durable_objects": {
+    "bindings": [{ "name": "ROOMS", "class_name": "ChatRoom" }]
+  }
+}
+```
+
+</TabItem>
+</Tabs>
+
+
+## Good
+
+<Tabs syncKey="config-format">
+<TabItem label="wrangler.toml">
+
+```toml title="wrangler.toml"
+name = "chat"
+main = "src/index.ts"
+compatibility_date = "2026-10-01"
+
+[[durable_objects.bindings]]
+name = "ROOMS"
+class_name = "ChatRoom"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["ChatRoom"]
+```
+
+</TabItem>
+<TabItem label="wrangler.jsonc">
+
+```jsonc title="wrangler.jsonc"
+{
+  "name": "chat",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-10-01",
+  "durable_objects": {
+    "bindings": [{ "name": "ROOMS", "class_name": "ChatRoom" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["ChatRoom"] }]
+}
+```
+
+</TabItem>
+</Tabs>
+
+
+Bindings to a class in another Worker, with `script_name`, are not checked: that Worker owns the migration. Remember that migrations, like bindings, must be present in every environment that uses the class.
+
+## Configure or disable
+
+Change the severity, or turn the rule off, in `bindwise.json`:
+
+```json title="bindwise.json"
+{
+  "rules": { "do-missing-migration": "off" }
+}
+```
+
+The ID works too: `"BW009": "off"`. Severities are `off`, `info`, `warning` and `error`; see [Configuration](/bindwise/guides/configuration/#rules).
+
+## Related rules
+
+- [BW001 env-missing-binding](/bindwise/rules/bw001-env-missing-binding/)
+- [BW010 duplicate-binding](/bindwise/rules/bw010-duplicate-binding/)

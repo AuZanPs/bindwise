@@ -1,0 +1,55 @@
+---
+title: Why Bindwise
+description: The Wrangler environment behaviours that make binding bugs easy to ship, and why a dedicated linter catches them.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+Wrangler environments let one config file describe several deployments of the same Worker. Most of the time, that is exactly what you want. The trouble is that some keys carry over from the top level into each environment, and some do not.
+
+## Bindings are non-inheritable
+
+Cloudflare's documentation lists bindings and `vars` as **non-inheritable keys**. That covers KV namespaces, D1 databases, R2 buckets, Durable Objects, service bindings, queues, Workers AI, Vectorize, Hyperdrive and the rest. A named environment such as `[env.production]` gets none of the top-level ones. It gets only what it declares itself.
+
+```toml title="wrangler.toml"
+name = "acme-api"
+main = "src/index.ts"
+compatibility_date = "2026-10-01"
+
+[vars]
+API_HOST = "https://api.acme.dev"
+
+[[kv_namespaces]]
+binding = "CACHE"
+id = "4f1c8e0a9b7d4c2e8f6a1b3c5d7e9f01"
+
+[env.production]
+routes = [{ pattern = "api.acme.dev", custom_domain = true }]
+```
+
+`wrangler dev` uses the top level, so everything works locally. `wrangler deploy --env production` deploys a Worker with no `CACHE` binding and no `API_HOST` variable. The first request that reads `env.CACHE` fails with a `TypeError`, in production only.
+
+Wrangler does print a warning for some of these cases at deploy time. It appears in the middle of the deploy output, and the deploy goes ahead.
+
+## The other traps
+
+Missing bindings are the most common failure, but not the only one.
+
+- **Staging calls production.** A `[[env.staging.services]]` binding that still targets the base Worker name sends staging traffic to the production Worker. Environment Workers are named `<worker>-<env>`. See [BW003](/bindwise/rules/bw003-service-env-target/).
+- **Shared resources.** Production and staging pointing at the same KV namespace or D1 database means a test run can overwrite production data. See [BW004](/bindwise/rules/bw004-shared-resource/).
+- **Automatic provisioning.** Since Wrangler 4.45, a KV, D1 or R2 binding with no ID causes `wrangler deploy` to create a new resource. If you forgot the ID in production, you get a new, empty database instead of an error. See [BW005](/bindwise/rules/bw005-missing-resource-id/).
+- **Remote bindings.** A binding with `remote: true` makes `wrangler dev` read and write the deployed resource. See [BW006](/bindwise/rules/bw006-remote-binding/).
+- **Secrets in `vars`.** Values in `vars` are plain text in the config and visible in the dashboard. Secrets belong in `wrangler secret put`. See [BW007](/bindwise/rules/bw007-secret-in-vars/).
+- **Durable Objects without migrations.** A new Durable Object class needs a migration that creates it, or the deploy fails. See [BW009](/bindwise/rules/bw009-do-missing-migration/).
+- **Two config files.** If `wrangler.toml` and `wrangler.jsonc` both exist, Wrangler reads one and ignores the other. Edits to the ignored one do nothing. See [BW016](/bindwise/rules/bw016-multiple-config-files/).
+- **`.dev.vars` in git.** Local secrets committed because `.gitignore` does not cover them. See [BW017](/bindwise/rules/bw017-dev-vars-ignored/).
+
+## Why a linter, and not a review checklist
+
+Each of these is easy to spot once you know to look, and easy to miss in a diff. A config change that adds a binding at the top level does not show the environments it did not touch. Bindwise reads the whole file every time, so the review is about what changed rather than what was forgotten.
+
+Because it also reads your source, Bindwise can tell the difference between a binding that is missing and one that is missing **and used**. And because `bindwise drift` compares against the deployment, it can tell you when someone changed a Worker from the dashboard and the repo no longer describes reality.
+
+<Aside>
+Bindwise is static. It parses config files and scans source text, without building, bundling or running your Worker.
+</Aside>

@@ -1,0 +1,51 @@
+---
+type Cell = 'ok' | 'missing' | 'kind';
+const envs = ['(top level)', 'staging', 'production'];
+const rows: { binding: string; kind: string; cells: Cell[] }[] = [
+	{ binding: 'CACHE', kind: 'kv', cells: ['ok', 'ok', 'missing'] },
+	{ binding: 'DB', kind: 'd1', cells: ['ok', 'ok', 'ok'] },
+	{ binding: 'UPLOADS', kind: 'r2', cells: ['ok', 'missing', 'ok'] },
+	{ binding: 'AUTH', kind: 'service', cells: ['ok', 'ok', 'ok'] },
+	{ binding: 'ROOMS', kind: 'durable_object', cells: ['ok', 'ok', 'ok'] },
+	{ binding: 'JOBS', kind: 'queue', cells: ['ok', 'kind', 'ok'] },
+	{ binding: 'API_HOST', kind: 'var', cells: ['ok', 'ok', 'missing'] },
+];
+const glyph: Record<Cell, string> = { ok: '✓', missing: '✗', kind: '≠' };
+const label: Record<Cell, string> = { ok: 'present', missing: 'missing', kind: 'same name, different kind' };
+---
+
+<figure class="bw-matrix" aria-label="Example output of bindwise matrix">
+	<div class="bw-matrix-head">
+		<span class="cmd"><span class="t-prompt">$</span> bindwise matrix</span>
+		<span class="legend">
+			<span><b class="ok">✓</b> present</span>
+			<span><b class="missing">✗</b> missing</span>
+			<span><b class="kind">≠</b> different kind</span>
+		</span>
+	</div>
+	<div class="bw-matrix-scroll">
+		<table>
+			<thead>
+				<tr>
+					<th scope="col">binding</th>
+					<th scope="col">kind</th>
+					{envs.map((env) => <th scope="col">{env}</th>)}
+				</tr>
+			</thead>
+			<tbody>
+				{rows.map((row) => (
+					<tr>
+						<th scope="row">{row.binding}</th>
+						<td class="kindcol">{row.kind}</td>
+						{row.cells.map((c) => (
+							<td class={c} title={label[c]}>
+								<span aria-hidden="true">{glyph[c]}</span>
+								<span class="sr-only">{label[c]}</span>
+							</td>
+						))}
+					</tr>
+				))}
+			</tbody>
+		</table>
+	</div>
+</figure>

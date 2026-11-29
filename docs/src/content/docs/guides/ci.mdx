@@ -1,0 +1,145 @@
+---
+title: CI and GitHub Action
+description: Run Bindwise on every pull request with the GitHub Action, upload SARIF to code scanning, or call the CLI from any CI system.
+---
+
+import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+
+Bindwise is built to run in CI. It is static and offline (apart from `bindwise drift`), exits non-zero on errors, and can write reports in the formats CI tools understand.
+
+## GitHub Action
+
+The action installs the CLI and runs `bindwise check`.
+
+<Tabs>
+	<TabItem label="Annotations">
+		Findings appear as annotations on the pull request diff. This is the default format.
+
+		```yaml title=".github/workflows/bindwise.yml"
+		name: bindwise
+		on:
+		  pull_request:
+		  push:
+		    branches: [main]
+
+		jobs:
+		  lint:
+		    runs-on: ubuntu-latest
+		    steps:
+		      - uses: actions/checkout@v4
+		      - uses: AuZanPs/bindwise@v1
+		        with:
+		          path: .
+		          format: github
+		          fail-on: error
+		```
+	</TabItem>
+	<TabItem label="Code scanning (SARIF)">
+		Findings go to the repository's **Security → Code scanning** tab and show on pull requests. The upload step needs `security-events: write`.
+
+		```yaml title=".github/workflows/bindwise.yml"
+		name: bindwise
+		on:
+		  pull_request:
+		  push:
+		    branches: [main]
+
+		jobs:
+		  lint:
+		    runs-on: ubuntu-latest
+		    permissions:
+		      contents: read
+		      security-events: write
+		    steps:
+		      - uses: actions/checkout@v4
+		      - uses: AuZanPs/bindwise@v1
+		        with:
+		          path: .
+		          format: sarif      # or github
+		          fail-on: error     # or warning
+		      - uses: github/codeql-action/upload-sarif@v3
+		        if: always()
+		        with: { sarif_file: bindwise.sarif }
+		```
+
+		`if: always()` uploads the report even when Bindwise fails the job, so the findings are still visible.
+	</TabItem>
+</Tabs>
+
+### Inputs
+
+| Input     | Default                                            | Description |
+| --------- | -------------------------------------------------- | ----------- |
+| `path`    | `.`                                                | Directory to search for Wrangler config files. |
+| `format`  | `github`                                           | Output format: `pretty`, `json`, `sarif`, `github` or `markdown`. |
+| `output`  | `bindwise.sarif` when `format` is `sarif`          | File to write the report to. |
+| `fail-on` | `error`                                            | Fail the step on `error`, or on `warning` and above. |
+| `version` | `latest`                                           | Version of the `bindwise` npm package to run. Pin it for reproducible builds. |
+
+<Aside type="tip">
+Pin `version` to the release you tested with. A new rule in a later release can otherwise fail a build that passed yesterday.
+</Aside>
+
+## Running the CLI directly
+
+On any CI system, install the package and run it like a test.
+
+```sh
+npx bindwise check --format json --output bindwise.json
+```
+
+When the `GITHUB_ACTIONS` environment variable is `true` and you pass no `--format`, Bindwise selects the `github` format automatically. Elsewhere it defaults to `pretty`.
+
+### Job summaries
+
+The `markdown` format writes a table you can append to a job summary:
+
+```yaml
+- run: npx bindwise check --format markdown --output bindwise.md
+- if: always()
+  run: cat bindwise.md >> "$GITHUB_STEP_SUMMARY"
+```
+
+### Failing on warnings
+
+Errors always fail the run. To also hold the line on warnings, set a budget:
+
+```sh
+npx bindwise check --max-warnings 0
+```
+
+## Checking drift in CI
+
+`bindwise drift` compares the config with the deployed Worker. Run it after deploys, or on a schedule, with a read-only token stored as a secret:
+
+```yaml title=".github/workflows/drift.yml"
+name: drift
+on:
+  schedule:
+    - cron: '0 6 * * *'
+  workflow_dispatch:
+
+jobs:
+  drift:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npx bindwise drift --env production
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN_READONLY }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+```
+
+See [Drift detection](/bindwise/guides/drift/) for the token permissions and what is compared.
+
+## Pre-commit
+
+Bindwise only reads files, so it fits in a pre-commit hook. With any hook manager, run:
+
+```sh
+npx bindwise check --quiet
+```
+
+`--quiet` prints errors only, which keeps the hook output short.

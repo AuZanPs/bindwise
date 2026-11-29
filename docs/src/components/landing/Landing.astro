@@ -1,0 +1,258 @@
+---
+import { Code } from '@astrojs/starlight/components';
+import Matrix from './Matrix.astro';
+import Pricing from '../Pricing.astro';
+import { rules, ruleSlug } from '../../data/rules.mjs';
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const md = (s: string) => s.replace(/`([^`]+)`/g, '<code>$1</code>');
+
+const trapToml = `name = "acme-api"
+main = "src/index.ts"
+compatibility_date = "2026-10-01"
+
+[[kv_namespaces]]
+binding = "CACHE"
+id = "4f1c8e0a9b7d4c2e8f6a1b3c5d7e9f01"
+
+[env.production]
+routes = [{ pattern = "api.acme.dev", custom_domain = true }]
+# no kv_namespaces here, so env.CACHE is undefined`;
+
+const actionYaml = `name: bindwise
+on: [pull_request]
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: AuZanPs/bindwise@v1
+        with:
+          path: .
+          format: sarif
+          fail-on: error
+      - uses: github/codeql-action/upload-sarif@v3
+        if: always()
+        with: { sarif_file: bindwise.sarif }`;
+
+const steps = [
+	{
+		n: '01',
+		title: 'Resolve every config',
+		body: 'Finds each `wrangler.toml`, `wrangler.json` and `wrangler.jsonc` under the path, skipping `node_modules`, `.wrangler` and `dist`. Each named environment is resolved the way Wrangler resolves it: inheritable keys carry over, bindings and `vars` do not.',
+	},
+	{
+		n: '02',
+		title: 'Read the source',
+		body: 'Scans your Worker for `env.X`, `c.env.X` and destructured reads from `env`, then checks every name against every environment. A binding the code needs but production lacks is an error, not a 500.',
+	},
+	{
+		n: '03',
+		title: 'Compare with the deployment',
+		body: '`bindwise drift` uses a read-only API token to fetch the deployed Worker’s settings and reports bindings, vars and compatibility date that differ. Secrets are compared by name only; values are never read.',
+	},
+];
+
+const features = [
+	{ k: 'Environments', t: 'Inheritance, modelled', d: 'Catches top-level bindings and vars a named environment silently drops, and staging service bindings that call production.' },
+	{ k: 'Source', t: 'Code-aware', d: 'Cross-checks `env.*` reads in TypeScript and JavaScript against the config, including Hono’s `c.env`.' },
+	{ k: 'Resources', t: 'Provisioning traps', d: 'Flags bindings without an id that automatic provisioning would create empty, and `remote: true` bindings that write to deployed data.' },
+	{ k: 'Security', t: 'Secrets stay secret', d: 'Spots tokens in `vars`, an unignored `.dev.vars`, and required secrets missing from `.dev.vars.example`.' },
+	{ k: 'CI', t: 'Reports where you look', d: 'Pretty, JSON, SARIF for code scanning, GitHub annotations and Markdown for job summaries.' },
+	{ k: 'Monorepos', t: 'Every Worker at once', d: 'One command walks the tree, lints each Worker’s config and prints a matrix of bindings by environment.' },
+];
+
+const faqs = [
+	{
+		q: 'Doesn’t Wrangler already warn about this?',
+		a: 'For some cases, at deploy time, in the middle of the deploy output, and the deploy still goes ahead. Bindwise runs before that: in the editor’s terminal, in a pre-commit hook or on the pull request, and it fails the build when a binding is missing.',
+	},
+	{
+		q: 'Does Bindwise need my Cloudflare credentials?',
+		a: '`bindwise check`, `matrix`, `rules` and `init` run entirely offline. Only `bindwise drift` calls the Cloudflare API, with a token you provide that needs Workers Scripts:Read. It never writes, and it reads secret names, never secret values.',
+	},
+	{
+		q: 'Which config formats are supported?',
+		a: '`wrangler.toml`, `wrangler.json` and `wrangler.jsonc`, with comments and trailing commas. If more than one sits in the same directory, BW016 tells you which one Wrangler will actually use.',
+	},
+	{
+		q: 'Will it slow down CI?',
+		a: 'Checks are static: it parses config files and scans source text without building or running the Worker. The drift check is one read-only API request per Worker and environment.',
+	},
+	{
+		q: 'Is the CLI going to become paid?',
+		a: 'No. The CLI, the GitHub Action, every rule and the drift command are MIT licensed. Bindwise Cloud adds hosted, scheduled monitoring on top and is not live yet.',
+	},
+];
+
+const ruleGroups = [...new Set(rules.map((r) => r.category))];
+---
+
+<div class="bw-landing not-content">
+	<!-- The trap -->
+	<section class="bw-section bw-trap" aria-labelledby="trap-title">
+		<div class="bw-section-head">
+			<p class="bw-kicker">The trap</p>
+			<h2 id="trap-title" class="bw-h2">Bindings are non-inheritable.</h2>
+		</div>
+		<div class="bw-trap-grid">
+			<div class="bw-prose">
+				<p>
+					Cloudflare’s docs are clear: KV, D1, R2, Durable Objects, service bindings, queues, Workers AI, Vectorize,
+					Hyperdrive and <code>vars</code> are not inherited by named environments. A Worker deployed with <code>--env production</code> gets only what <code>[env.production]</code> declares.
+				</p>
+				<p>
+					Locally, everything works, because <code>wrangler dev</code> uses the top level. In production, <code>env.CACHE</code> is <code>undefined</code> and the first request that touches it throws.
+				</p>
+				<ul class="bw-traps">
+					<li>A service binding in <code>env.staging</code> that still points at the production Worker.</li>
+					<li>A binding with no id, so automatic provisioning creates a new, empty resource on deploy.</li>
+					<li><code>remote: true</code>, so local development writes to deployed data.</li>
+					<li>A token pasted into <code>vars</code>, where it ships in plain text.</li>
+				</ul>
+			</div>
+			<div class="bw-trap-code">
+				<Code code={trapToml} lang="toml" title="wrangler.toml" />
+				<div class="bw-trap-result">
+					<span class="label">At request time, in production</span>
+					<code><span class="t-dim">env.</span>CACHE <span class="t-dim">→</span> <span class="t-err">undefined</span></code>
+				</div>
+			</div>
+		</div>
+	</section>
+
+	<!-- How it works -->
+	<section class="bw-section" aria-labelledby="how-title">
+		<div class="bw-section-head">
+			<p class="bw-kicker">How it works</p>
+			<h2 id="how-title" class="bw-h2">Three checks, one command.</h2>
+		</div>
+		<ol class="bw-steps">
+			{steps.map((s) => (
+				<li class="bw-tile">
+					<span class="bw-step-n">{s.n}</span>
+					<h3>{s.title}</h3>
+					<p set:html={md(s.body)} />
+				</li>
+			))}
+		</ol>
+	</section>
+
+	<!-- Matrix -->
+	<section class="bw-section bw-split" aria-labelledby="matrix-title">
+		<div class="bw-section-head">
+			<p class="bw-kicker">Review</p>
+			<h2 id="matrix-title" class="bw-h2">See every binding in every environment.</h2>
+			<p class="bw-sub">
+				<code>bindwise matrix</code> prints one row per binding and one column per environment. Reviewing a config change
+				stops being an exercise in reading TOML twice.
+			</p>
+			<a class="bw-link" href={`${base}/reference/cli/#bindwise-matrix`}>Read the matrix reference →</a>
+		</div>
+		<Matrix />
+	</section>
+
+	<!-- Features -->
+	<section class="bw-section" aria-labelledby="features-title">
+		<div class="bw-section-head">
+			<p class="bw-kicker">What it covers</p>
+			<h2 id="features-title" class="bw-h2">Built for how Workers are actually configured.</h2>
+		</div>
+		<div class="bw-features">
+			{features.map((f) => (
+				<article class="bw-tile">
+					<p class="bw-tile-k">{f.k}</p>
+					<h3>{f.t}</h3>
+					<p set:html={md(f.d)} />
+				</article>
+			))}
+		</div>
+	</section>
+
+	<!-- Rules -->
+	<section class="bw-section" aria-labelledby="rules-title">
+		<div class="bw-section-head bw-section-head--row">
+			<div>
+				<p class="bw-kicker">Rules</p>
+				<h2 id="rules-title" class="bw-h2">Eighteen rules, each with a page.</h2>
+			</div>
+			<a class="bw-btn bw-btn--secondary" href={`${base}/rules/`}>Browse all rules</a>
+		</div>
+		<div class="bw-rule-cols">
+			{ruleGroups.map((group) => (
+				<div class="bw-rule-group">
+					<h3>{group}</h3>
+					<ul>
+						{rules
+							.filter((r) => r.category === group)
+							.map((r) => (
+								<li>
+									<a href={`${base}/${ruleSlug(r)}/`}>
+										<span class="id">{r.id}</span>
+										<span class="name">{r.name}</span>
+										<span class:list={['bw-sev', `bw-sev--${r.severity}`]}>{r.severity}</span>
+									</a>
+								</li>
+							))}
+					</ul>
+				</div>
+			))}
+		</div>
+	</section>
+
+	<!-- CI -->
+	<section class="bw-section bw-split bw-split--reverse" aria-labelledby="ci-title">
+		<div class="bw-section-head">
+			<p class="bw-kicker">CI</p>
+			<h2 id="ci-title" class="bw-h2">Fail the pull request, not the deploy.</h2>
+			<p class="bw-sub">
+				The GitHub Action runs the same CLI. Use <code>format: github</code> for inline annotations on the diff, or
+				SARIF to send findings to code scanning.
+			</p>
+			<a class="bw-link" href={`${base}/guides/ci/`}>Set up the GitHub Action →</a>
+		</div>
+		<Code code={actionYaml} lang="yaml" title=".github/workflows/bindwise.yml" />
+	</section>
+
+	<!-- Pricing -->
+	<section class="bw-section" id="pricing" aria-labelledby="pricing-title">
+		<div class="bw-section-head">
+			<p class="bw-kicker">Pricing</p>
+			<h2 id="pricing-title" class="bw-h2">Free in your repo. Paid when you want it watched.</h2>
+			<p class="bw-sub">
+				The linter is open source and stays that way. Bindwise Cloud, a hosted service that monitors deployed Workers
+				for drift, is being built now.
+			</p>
+		</div>
+		<Pricing />
+	</section>
+
+	<!-- FAQ -->
+	<section class="bw-section bw-faq-wrap" aria-labelledby="faq-title">
+		<div class="bw-section-head">
+			<p class="bw-kicker">FAQ</p>
+			<h2 id="faq-title" class="bw-h2">Questions, answered.</h2>
+		</div>
+		<div class="bw-faq">
+			{faqs.map((f) => (
+				<details>
+					<summary>{f.q}</summary>
+					<p set:html={md(f.a)} />
+				</details>
+			))}
+		</div>
+	</section>
+
+	<!-- CTA -->
+	<section class="bw-cta" aria-labelledby="cta-title">
+		<h2 id="cta-title" class="bw-display bw-display--sm">Check your config before production does.</h2>
+		<div class="bw-actions">
+			<a class="bw-btn bw-btn--primary" href={`${base}/getting-started/`}>Get started</a>
+			<a class="bw-btn bw-btn--secondary" href={`${base}/rules/`}>See the rules</a>
+		</div>
+	</section>
+</div>

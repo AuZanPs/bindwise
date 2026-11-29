@@ -1,0 +1,138 @@
+---
+title: BW002 env-missing-var
+description: "Reports a top-level vars key that a named Wrangler environment does not define."
+---
+
+import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import RuleMeta from '../../../components/RuleMeta.astro';
+
+<RuleMeta id="BW002" />
+
+## What it catches
+
+A key in the top-level `vars` table that is missing from the `vars` of a named environment. An environment that has no `vars` at all is missing every top-level key.
+
+## Why it matters
+
+Like bindings, `vars` are **non-inheritable**. Defining `[env.production.vars]` does not merge with the top-level `[vars]`: it replaces it. Code that reads `env.API_HOST` gets `undefined` in production, which often turns into requests to `"undefined/v1/users"` rather than a clear error.
+
+## Example report
+
+```txt
+error BW002 env.production is missing var "API_HOST"
+   ┌─ wrangler.toml
+  5 │ [vars]
+  6 │ API_HOST = "https://api.acme.dev"
+    ⋮
+ 10 │ [env.production.vars]
+    │ ^^^^^^^^^^^^^^^^^^^^^ defines LOG_LEVEL only: env.API_HOST is undefined here
+    = fix add API_HOST to [env.production.vars]
+```
+
+## Bad
+
+<Tabs syncKey="config-format">
+<TabItem label="wrangler.toml">
+
+```toml title="wrangler.toml"
+name = "acme-api"
+main = "src/index.ts"
+compatibility_date = "2026-10-01"
+
+[vars]
+API_HOST = "https://api.acme.dev"
+LOG_LEVEL = "debug"
+
+[env.production.vars]
+LOG_LEVEL = "warn"
+```
+
+</TabItem>
+<TabItem label="wrangler.jsonc">
+
+```jsonc title="wrangler.jsonc"
+{
+  "name": "acme-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-10-01",
+  "vars": {
+    "API_HOST": "https://api.acme.dev",
+    "LOG_LEVEL": "debug"
+  },
+  "env": {
+    "production": {
+      "vars": { "LOG_LEVEL": "warn" }
+    }
+  }
+}
+```
+
+</TabItem>
+</Tabs>
+
+
+## Good
+
+<Tabs syncKey="config-format">
+<TabItem label="wrangler.toml">
+
+```toml title="wrangler.toml"
+name = "acme-api"
+main = "src/index.ts"
+compatibility_date = "2026-10-01"
+
+[vars]
+API_HOST = "https://api.acme.dev"
+LOG_LEVEL = "debug"
+
+[env.production.vars]
+API_HOST = "https://api.acme.dev"
+LOG_LEVEL = "warn"
+```
+
+</TabItem>
+<TabItem label="wrangler.jsonc">
+
+```jsonc title="wrangler.jsonc"
+{
+  "name": "acme-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-10-01",
+  "vars": {
+    "API_HOST": "https://api.acme.dev",
+    "LOG_LEVEL": "debug"
+  },
+  "env": {
+    "production": {
+      "vars": {
+        "API_HOST": "https://api.acme.dev",
+        "LOG_LEVEL": "warn"
+      }
+    }
+  }
+}
+```
+
+</TabItem>
+</Tabs>
+
+
+Repeat every key, even when the value is the same. If a value is a secret, it belongs in `wrangler secret put`, not in either table; see [BW007](/bindwise/rules/bw007-secret-in-vars/).
+
+## Configure or disable
+
+Change the severity, or turn the rule off, in `bindwise.json`:
+
+```json title="bindwise.json"
+{
+  "rules": { "env-missing-var": "off" }
+}
+```
+
+The ID works too: `"BW002": "off"`. Severities are `off`, `info`, `warning` and `error`; see [Configuration](/bindwise/guides/configuration/#rules).
+
+## Related rules
+
+- [BW001 env-missing-binding](/bindwise/rules/bw001-env-missing-binding/)
+- [BW007 secret-in-vars](/bindwise/rules/bw007-secret-in-vars/)
+- [BW011 undeclared-binding](/bindwise/rules/bw011-undeclared-binding/)

@@ -1,0 +1,95 @@
+---
+title: Monorepos
+description: Lint every Worker in a monorepo with one command, scope checks per package, and keep source cross-checks accurate.
+---
+
+import { FileTree, Aside } from '@astrojs/starlight/components';
+
+Bindwise discovers config files on its own, so a monorepo needs no special setup. Point it at the root and it lints every Worker it finds.
+
+<FileTree>
+- bindwise.json
+- package.json
+- apps/
+  - api/
+    - src/index.ts
+    - wrangler.jsonc
+  - web/
+    - src/worker.ts
+    - wrangler.toml
+- services/
+  - auth/
+    - src/index.ts
+    - wrangler.toml
+- examples/
+  - demo/
+    - wrangler.toml
+</FileTree>
+
+```sh
+npx bindwise check
+```
+
+Bindwise walks the tree from `.`, skipping `node_modules`, `.wrangler` and `dist`, and lints each config file it finds. Each finding is reported with the path of its config file.
+
+## Checking a subset
+
+Pass one or more paths to limit the search:
+
+```sh
+npx bindwise check apps/api services/auth
+```
+
+To exclude directories permanently, use `ignore` in `bindwise.json`:
+
+```json title="bindwise.json"
+{
+  "$schema": "https://unpkg.com/bindwise/schema.json",
+  "ignore": ["examples/**"]
+}
+```
+
+## Source cross-checks per Worker
+
+Source rules ([BW011](/bindwise/rules/bw011-undeclared-binding/), [BW012](/bindwise/rules/bw012-unused-binding/), [BW013](/bindwise/rules/bw013-nodejs-compat/)) match source files to the config file in the same package. The default `sourceGlobs` value, `src/**/*.{ts,tsx,js,jsx,mjs,cjs}`, is resolved relative to the directory of each config file, so `apps/api/wrangler.jsonc` is checked against `apps/api/src/**`.
+
+If your Workers keep code elsewhere, set `sourceGlobs` to match:
+
+```json title="bindwise.json"
+{
+  "sourceGlobs": ["src/**/*.ts", "worker/**/*.ts"]
+}
+```
+
+<Aside>
+Shared code in a separate package is not scanned as part of a Worker. A binding read only inside a shared library may show up as unused (BW012, info level). Either add the library path to `sourceGlobs` or leave BW012 at `info`.
+</Aside>
+
+## Service bindings between Workers
+
+Monorepos are where service bindings live. Bindwise checks each Worker's `services` per environment, and [BW003](/bindwise/rules/bw003-service-env-target/) warns when `env.staging` of one Worker still calls the production Worker of another.
+
+```toml title="apps/api/wrangler.toml"
+name = "api"
+
+[[services]]
+binding = "AUTH"
+service = "auth"
+
+[env.staging]
+[[env.staging.services]]
+binding = "AUTH"
+service = "auth-staging"
+```
+
+## Reviewing all environments at once
+
+`bindwise matrix` prints one table per config file. In a monorepo, run it from the root before a release to see every Worker's bindings by environment:
+
+```sh
+npx bindwise matrix apps/api
+```
+
+## One config for the repo
+
+Put `bindwise.json` at the repository root, or a `"bindwise"` key in the root `package.json`. Settings such as `productionEnvs` and rule severities then apply to every Worker. See [Configuration](/bindwise/guides/configuration/).

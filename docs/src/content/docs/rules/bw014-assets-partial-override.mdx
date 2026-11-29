@@ -1,0 +1,139 @@
+---
+title: BW014 assets-partial-override
+description: "Reports env.<name>.assets blocks that replace the top-level assets block but omit fields it sets."
+---
+
+import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import RuleMeta from '../../../components/RuleMeta.astro';
+
+<RuleMeta id="BW014" />
+
+## What it catches
+
+An `assets` block inside an environment that is missing fields set in the top-level `assets` block, such as `binding`, `not_found_handling`, `html_handling` or `run_worker_first`.
+
+## Why it matters
+
+An environment's `assets` replaces the top-level block entirely; fields are not merged. Overriding only `directory` for production silently drops `not_found_handling = "single-page-application"`, and every deep link in your app returns a 404. Dropping `binding` leaves `env.ASSETS` undefined in the Worker.
+
+## Example report
+
+```txt
+warning BW014 env.production.assets omits fields set at the top level
+   ┌─ wrangler.toml
+ 11 │ [env.production.assets]
+    │ ^^^^^^^^^^^^^^^^^^^^^^^ missing binding, not_found_handling
+    = fix repeat binding and not_found_handling in [env.production.assets]
+```
+
+## Bad
+
+<Tabs syncKey="config-format">
+<TabItem label="wrangler.toml">
+
+```toml title="wrangler.toml"
+name = "acme-web"
+main = "src/worker.ts"
+compatibility_date = "2026-10-01"
+
+[assets]
+directory = "./dist"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+
+[env.production.assets]
+directory = "./dist/production"
+```
+
+</TabItem>
+<TabItem label="wrangler.jsonc">
+
+```jsonc title="wrangler.jsonc"
+{
+  "name": "acme-web",
+  "main": "src/worker.ts",
+  "compatibility_date": "2026-10-01",
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application"
+  },
+  "env": {
+    "production": {
+      "assets": { "directory": "./dist/production" }
+    }
+  }
+}
+```
+
+</TabItem>
+</Tabs>
+
+
+## Good
+
+<Tabs syncKey="config-format">
+<TabItem label="wrangler.toml">
+
+```toml title="wrangler.toml"
+name = "acme-web"
+main = "src/worker.ts"
+compatibility_date = "2026-10-01"
+
+[assets]
+directory = "./dist"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+
+[env.production.assets]
+directory = "./dist/production"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+```
+
+</TabItem>
+<TabItem label="wrangler.jsonc">
+
+```jsonc title="wrangler.jsonc"
+{
+  "name": "acme-web",
+  "main": "src/worker.ts",
+  "compatibility_date": "2026-10-01",
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application"
+  },
+  "env": {
+    "production": {
+      "assets": {
+        "directory": "./dist/production",
+        "binding": "ASSETS",
+        "not_found_handling": "single-page-application"
+      }
+    }
+  }
+}
+```
+
+</TabItem>
+</Tabs>
+
+
+If the environment should behave differently, set the field explicitly to the value you want. Bindwise only reports fields that are absent.
+
+## Configure or disable
+
+Change the severity, or turn the rule off, in `bindwise.json`:
+
+```json title="bindwise.json"
+{
+  "rules": { "assets-partial-override": "off" }
+}
+```
+
+The ID works too: `"BW014": "off"`. Severities are `off`, `info`, `warning` and `error`; see [Configuration](/bindwise/guides/configuration/#rules).
+
+## Related rules
+
+- [BW001 env-missing-binding](/bindwise/rules/bw001-env-missing-binding/)

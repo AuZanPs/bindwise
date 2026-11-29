@@ -1,0 +1,99 @@
+---
+title: BW016 multiple-config-files
+description: "Reports directories that contain more than one Wrangler config file. Wrangler reads wrangler.json, then wrangler.jsonc, then wrangler.toml."
+---
+
+import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import RuleMeta from '../../../components/RuleMeta.astro';
+import { FileTree } from '@astrojs/starlight/components';
+
+<RuleMeta id="BW016" />
+
+## What it catches
+
+More than one of `wrangler.json`, `wrangler.jsonc` and `wrangler.toml` in the same directory.
+
+## Why it matters
+
+Wrangler uses exactly one config file, in this order of preference: `wrangler.json`, then `wrangler.jsonc`, then `wrangler.toml`. The others are ignored without a warning. This usually happens halfway through a migration from TOML to JSONC: someone edits `wrangler.toml`, the change never deploys, and nobody can tell why.
+
+## Example report
+
+```txt
+warning BW016 apps/api has 2 Wrangler config files
+   ┌─ apps/api
+    │ wrangler.jsonc   used by Wrangler
+    │ wrangler.toml    ignored
+    = fix delete wrangler.toml, or merge its changes into wrangler.jsonc
+```
+
+## Bad
+
+<FileTree>
+- apps/api/
+  - src/
+    - index.ts
+  - **wrangler.jsonc** used by Wrangler
+  - **wrangler.toml** ignored
+  - package.json
+</FileTree>
+
+Both files describe the Worker, and they have drifted apart:
+
+<Tabs syncKey="config-format">
+<TabItem label="wrangler.toml">
+
+```toml title="wrangler.toml"
+# ignored: wrangler.jsonc takes precedence
+name = "api"
+main = "src/index.ts"
+compatibility_date = "2026-10-01"
+
+[[kv_namespaces]]
+binding = "CACHE"
+id = "4f1c8e0a9b7d4c2e8f6a1b3c5d7e9f01"
+```
+
+</TabItem>
+<TabItem label="wrangler.jsonc">
+
+```jsonc title="wrangler.jsonc"
+// used by Wrangler: no CACHE binding
+{
+  "name": "api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-03-01"
+}
+```
+
+</TabItem>
+</Tabs>
+
+
+## Good
+
+<FileTree>
+- apps/api/
+  - src/
+    - index.ts
+  - wrangler.jsonc
+  - package.json
+</FileTree>
+
+Keep one file. Bindwise lints every file it finds, so before deleting one, run `bindwise matrix apps/api` to compare what each declares.
+
+## Configure or disable
+
+Change the severity, or turn the rule off, in `bindwise.json`:
+
+```json title="bindwise.json"
+{
+  "rules": { "multiple-config-files": "off" }
+}
+```
+
+The ID works too: `"BW016": "off"`. Severities are `off`, `info`, `warning` and `error`; see [Configuration](/bindwise/guides/configuration/#rules).
+
+## Related rules
+
+- [BW001 env-missing-binding](/bindwise/rules/bw001-env-missing-binding/)

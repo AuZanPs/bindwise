@@ -1,0 +1,84 @@
+---
+title: Drift detection
+description: Compare a Wrangler environment with the Worker that is actually deployed, using a read-only Cloudflare API token.
+---
+
+import { Steps, Aside } from '@astrojs/starlight/components';
+
+A Wrangler config describes what you meant to deploy. The Cloudflare dashboard, a teammate's `wrangler secret put`, or a deploy from an old branch can all change what is actually running. `bindwise drift` compares the two.
+
+```sh
+npx bindwise drift --env production
+```
+
+```txt
+bindwise drift · acme-api-production · account 1f0e…c9a2
+
+binding   CACHE      kv          config ✓   deployed ✗   missing from deployment
+binding   UPLOADS    r2          config ✗   deployed ✓   only in deployment
+var       API_HOST               config ≠   deployed     value differs
+compat    date                   2026-10-01 → 2026-03-14 deployed is older
+secret    STRIPE_KEY             config ✗   deployed ✓   not in secrets.required
+
+✖ 5 differences
+```
+
+## What is compared
+
+| Item | Compared by | Notes |
+| ---- | ----------- | ----- |
+| Bindings | Name and kind, plus resource ID or name | KV, D1, R2, Durable Objects, services, queues, AI, Vectorize, Hyperdrive and others. |
+| `vars` | Name and value | Plain-text variables only. |
+| Compatibility date | Value | Reports which side is newer. |
+| Secrets | **Name only** | Reported when a name exists in only one place: deployed but not in `secrets.required`, or required but not deployed. |
+
+<Aside type="caution" title="Secret values are never read">
+The Cloudflare API does not return secret values, and Bindwise does not ask for them. Drift reports list secret **names** only.
+</Aside>
+
+## Setting up a token
+
+<Steps>
+
+1. In the Cloudflare dashboard, go to **My Profile → API Tokens** and create a custom token.
+2. Give it one permission: **Account → Workers Scripts → Read**. Limit it to the account that owns the Worker.
+3. Expose the token and your account ID as environment variables:
+
+   ```sh
+   export CLOUDFLARE_API_TOKEN="…"
+   export CLOUDFLARE_ACCOUNT_ID="…"
+   ```
+
+4. Run the check:
+
+   ```sh
+   npx bindwise drift --env production
+   ```
+
+</Steps>
+
+Bindwise only issues read requests. A token with write permissions also works, but there is no reason to give it one.
+
+## Which Worker is checked
+
+By default, Bindwise derives the script name the same way Wrangler does: the top-level `name` for the top level, and `<name>-<env>` for a named environment, unless the environment sets its own `name`.
+
+Override it when your deployed name differs:
+
+```sh
+npx bindwise drift --env production --script acme-api-prod
+```
+
+## Flags
+
+| Flag | Description |
+| ---- | ----------- |
+| `--env <name>` | Environment to compare. Required. |
+| `--script <name>` | Deployed Worker name, if it differs from the derived one. |
+| `--format <format>` | `pretty`, `json`, `sarif`, `github` or `markdown`. |
+
+The exit code is `1` when there is at least one difference, so a scheduled job fails visibly. See [CI and GitHub Action](/bindwise/guides/ci/#checking-drift-in-ci) for a scheduled workflow.
+
+## Continuous monitoring
+
+Running drift on a schedule in CI works well for a few Workers. [Bindwise Cloud](/bindwise/cloud/) is planned for teams that want every deployed Worker checked continuously, with alerts and history. It is not live yet.

@@ -1,0 +1,87 @@
+---
+interface Props {
+	compact?: boolean;
+}
+const { compact = false } = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const waitlist = 'https://github.com/AuZanPs/bindwise/discussions';
+
+const tiers = [
+	{
+		name: 'Open Source',
+		price: '$0',
+		period: 'forever',
+		blurb: 'The full linter, in your terminal and your CI. MIT licensed.',
+		features: [
+			'bindwise CLI',
+			'GitHub Action',
+			'SARIF, JSON, Markdown and GitHub annotations',
+			'All 18 rules',
+			'bindwise drift, run locally or in CI',
+		],
+		cta: { label: 'Get started', href: `${base}/getting-started/`, primary: true },
+		live: true,
+	},
+	{
+		name: 'Team',
+		price: '$19',
+		period: 'per month',
+		blurb: 'Know when a deployed Worker stops matching the repo.',
+		features: [
+			'Up to 25 Workers',
+			'Hourly drift checks',
+			'Slack and Discord alerts',
+			'PR comment bot',
+			'90-day history',
+		],
+		cta: { label: 'Join the waitlist', href: waitlist, primary: false },
+		live: false,
+	},
+	{
+		name: 'Business',
+		price: '$79',
+		period: 'per month',
+		blurb: 'Policy and audit for every Worker in the organisation.',
+		features: [
+			'Unlimited Workers',
+			'5-minute drift checks',
+			'Custom policy packs',
+			'SSO',
+			'1-year audit history',
+			'Priority support',
+		],
+		cta: { label: 'Join the waitlist', href: waitlist, primary: false },
+		live: false,
+	},
+];
+---
+
+<div class:list={['bw-pricing', 'not-content', { compact }]}>
+	{tiers.map((tier) => (
+		<article class:list={['bw-tier', { 'is-free': tier.live }]}>
+			<header>
+				<div class="bw-tier-name">
+					<h3>{tier.name}</h3>
+					{tier.live ? <span class="bw-chip">Available now</span> : <span class="bw-chip bw-chip--muted">Coming soon</span>}
+				</div>
+				<p class="bw-tier-price">
+					<span class="amount">{tier.price}</span>
+					<span class="period">{tier.period}</span>
+				</p>
+				<p class="bw-tier-blurb">{tier.blurb}</p>
+			</header>
+			<ul>
+				{tier.features.map((f) => (
+					<li>{f}</li>
+				))}
+			</ul>
+			<a class:list={['bw-btn', tier.cta.primary ? 'bw-btn--primary' : 'bw-btn--secondary']} href={tier.cta.href}>
+				{tier.cta.label}
+			</a>
+		</article>
+	))}
+</div>
+<p class="bw-pricing-note not-content">
+	Bindwise Cloud is not live yet. Paid tiers are a waitlist: nothing is billed, and the waitlist is a GitHub
+	Discussions thread, not a form.
+</p>

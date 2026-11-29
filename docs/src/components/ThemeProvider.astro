@@ -1,0 +1,13 @@
+---
+// Light is the default. A stored "dark" choice (from the toggle) wins.
+---
+
+<script is:inline>
+	(() => {
+		let stored = null;
+		try {
+			stored = localStorage.getItem('starlight-theme');
+		} catch {}
+		document.documentElement.dataset.theme = stored === 'dark' ? 'dark' : 'light';
+	})();
+</script>

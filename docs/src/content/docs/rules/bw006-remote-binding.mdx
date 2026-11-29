@@ -1,0 +1,154 @@
+---
+title: BW006 remote-binding
+description: "Reports bindings with remote: true, which make wrangler dev read and write the deployed resource."
+---
+
+import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import RuleMeta from '../../../components/RuleMeta.astro';
+
+<RuleMeta id="BW006" />
+
+## What it catches
+
+A binding that sets `remote: true`. With remote bindings, `wrangler dev` connects to the real, deployed resource instead of a local simulation.
+
+The message is reported at **error** level when the same resource is also bound by a production environment (see [`productionEnvs`](/bindwise/guides/configuration/#productionenvs)): local development would then be writing to production data.
+
+## Why it matters
+
+Remote bindings are the right tool for resources with no local equivalent, and for testing against real data on purpose. Left on by accident, every `wrangler dev` session reads and writes deployed data. A local test that clears a table clears the deployed table.
+
+## Example report
+
+```txt
+error BW006 binding "DB" is remote and shares database "acme-db" with env.production
+   ┌─ wrangler.toml
+  8 │ remote = true
+    │ ^^^^^^^^^^^^^ wrangler dev writes to the production database
+    = fix remove remote = true, or bind a separate development database
+```
+
+## Bad
+
+<Tabs syncKey="config-format">
+<TabItem label="wrangler.toml">
+
+```toml title="wrangler.toml"
+name = "acme-api"
+main = "src/index.ts"
+compatibility_date = "2026-10-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "acme-db"
+database_id = "c3d0e2a1-6b7f-4a58-9e21-0f4d8b6c7a19"
+remote = true
+
+[[env.production.d1_databases]]
+binding = "DB"
+database_name = "acme-db"
+database_id = "c3d0e2a1-6b7f-4a58-9e21-0f4d8b6c7a19"
+```
+
+</TabItem>
+<TabItem label="wrangler.jsonc">
+
+```jsonc title="wrangler.jsonc"
+{
+  "name": "acme-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-10-01",
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "acme-db",
+      "database_id": "c3d0e2a1-6b7f-4a58-9e21-0f4d8b6c7a19",
+      "remote": true
+    }
+  ],
+  "env": {
+    "production": {
+      "d1_databases": [
+        { "binding": "DB", "database_name": "acme-db", "database_id": "c3d0e2a1-6b7f-4a58-9e21-0f4d8b6c7a19" }
+      ]
+    }
+  }
+}
+```
+
+</TabItem>
+</Tabs>
+
+
+## Good
+
+<Tabs syncKey="config-format">
+<TabItem label="wrangler.toml">
+
+```toml title="wrangler.toml"
+name = "acme-api"
+main = "src/index.ts"
+compatibility_date = "2026-10-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "acme-db-dev"
+database_id = "1b2c3d4e-5f60-4a7b-8c9d-0e1f2a3b4c5d"
+
+[[env.production.d1_databases]]
+binding = "DB"
+database_name = "acme-db"
+database_id = "c3d0e2a1-6b7f-4a58-9e21-0f4d8b6c7a19"
+```
+
+</TabItem>
+<TabItem label="wrangler.jsonc">
+
+```jsonc title="wrangler.jsonc"
+{
+  "name": "acme-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-10-01",
+  "d1_databases": [
+    { "binding": "DB", "database_name": "acme-db-dev", "database_id": "1b2c3d4e-5f60-4a7b-8c9d-0e1f2a3b4c5d" }
+  ],
+  "env": {
+    "production": {
+      "d1_databases": [
+        { "binding": "DB", "database_name": "acme-db", "database_id": "c3d0e2a1-6b7f-4a58-9e21-0f4d8b6c7a19" }
+      ]
+    }
+  }
+}
+```
+
+</TabItem>
+</Tabs>
+
+
+Without `remote`, `wrangler dev` uses a local database. If you do need a remote binding, point it at a resource that production does not use.
+
+## Configure or disable
+
+Teams that use remote bindings deliberately can keep the error-level check and silence the general warning by setting the rule to `info`. Setting it to `off` disables both.
+
+```json title="bindwise.json"
+{
+  "rules": { "remote-binding": "info" }
+}
+```
+
+To turn it off entirely:
+
+```json title="bindwise.json"
+{
+  "rules": { "remote-binding": "off" }
+}
+```
+
+The ID works too: `"BW006": "off"`. Severities are `off`, `info`, `warning` and `error`; see [Configuration](/bindwise/guides/configuration/#rules).
+
+## Related rules
+
+- [BW004 shared-resource](/bindwise/rules/bw004-shared-resource/)
+- [BW005 missing-resource-id](/bindwise/rules/bw005-missing-resource-id/)

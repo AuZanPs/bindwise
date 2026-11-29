@@ -1,0 +1,123 @@
+---
+title: BW015 workers-dev-production
+description: "Reports production environments that leave workers_dev enabled, exposing a public workers.dev URL."
+---
+
+import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import RuleMeta from '../../../components/RuleMeta.astro';
+
+<RuleMeta id="BW015" />
+
+## What it catches
+
+A production environment (see [`productionEnvs`](/bindwise/guides/configuration/#productionenvs)) that serves on a route or custom domain and does not set `workers_dev = false`.
+
+## Why it matters
+
+With `workers_dev` enabled, the Worker is also reachable at `<worker>.<subdomain>.workers.dev`. That URL bypasses anything configured on your zone: WAF rules, rate limiting, access policies, caching rules. For a production API behind a custom domain, it is a second, unprotected front door.
+
+## Example report
+
+```txt
+info BW015 env.production is also public on workers.dev
+   ┌─ wrangler.toml
+  9 │ [env.production]
+    │ ^^^^^^^^^^^^^^^^ has routes but workers_dev is not false
+    = fix set workers_dev = false in [env.production]
+```
+
+## Bad
+
+<Tabs syncKey="config-format">
+<TabItem label="wrangler.toml">
+
+```toml title="wrangler.toml"
+name = "acme-api"
+main = "src/index.ts"
+compatibility_date = "2026-10-01"
+
+[env.production]
+routes = [{ pattern = "api.acme.dev", custom_domain = true }]
+```
+
+</TabItem>
+<TabItem label="wrangler.jsonc">
+
+```jsonc title="wrangler.jsonc"
+{
+  "name": "acme-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-10-01",
+  "env": {
+    "production": {
+      "routes": [{ "pattern": "api.acme.dev", "custom_domain": true }]
+    }
+  }
+}
+```
+
+</TabItem>
+</Tabs>
+
+
+## Good
+
+<Tabs syncKey="config-format">
+<TabItem label="wrangler.toml">
+
+```toml title="wrangler.toml"
+name = "acme-api"
+main = "src/index.ts"
+compatibility_date = "2026-10-01"
+
+[env.production]
+workers_dev = false
+routes = [{ pattern = "api.acme.dev", custom_domain = true }]
+```
+
+</TabItem>
+<TabItem label="wrangler.jsonc">
+
+```jsonc title="wrangler.jsonc"
+{
+  "name": "acme-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-10-01",
+  "env": {
+    "production": {
+      "workers_dev": false,
+      "routes": [{ "pattern": "api.acme.dev", "custom_domain": true }]
+    }
+  }
+}
+```
+
+</TabItem>
+</Tabs>
+
+
+Preview URLs are configured separately with `preview_urls`; consider them too when locking down production.
+
+## Configure or disable
+
+To enforce it as a gate for production deploys, raise it to `error`:
+
+```json title="bindwise.json"
+{
+  "rules": { "workers-dev-production": "error" }
+}
+```
+
+To turn it off entirely:
+
+```json title="bindwise.json"
+{
+  "rules": { "workers-dev-production": "off" }
+}
+```
+
+The ID works too: `"BW015": "off"`. Severities are `off`, `info`, `warning` and `error`; see [Configuration](/bindwise/guides/configuration/#rules).
+
+## Related rules
+
+- [BW007 secret-in-vars](/bindwise/rules/bw007-secret-in-vars/)

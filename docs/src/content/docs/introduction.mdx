@@ -1,0 +1,46 @@
+---
+title: Introduction
+description: What Bindwise is, what it checks, and how the open-source CLI relates to Bindwise Cloud.
+---
+
+import { LinkCard, CardGrid } from '@astrojs/starlight/components';
+
+Bindwise is a linter for Cloudflare Workers configuration. It reads `wrangler.toml`, `wrangler.json` and `wrangler.jsonc`, resolves every named environment the way Wrangler does, and reports the mistakes that only show up after a deploy.
+
+It works in three layers:
+
+1. **Config.** Each environment is checked against the top level and against the others. A binding declared at the top level but missing from `[env.production]` is an error, because bindings are not inherited.
+2. **Source.** Bindwise scans your Worker for `env.X`, `c.env.X` and destructured reads from `env`, and checks every name against every environment. It also reports bindings nobody reads.
+3. **Deployment.** `bindwise drift` fetches the deployed Worker's settings from the Cloudflare API with a read-only token and reports anything that differs from the config in the repo.
+
+## What a report looks like
+
+```txt
+error BW001 env.production is missing binding "CACHE"
+   ┌─ wrangler.toml
+  6 │ [[kv_namespaces]]
+  7 │ binding = "CACHE"
+    ⋮
+ 18 │ [env.production]
+    │ ^^^^^^^^^^^^^^^^ not inherited: env.CACHE is undefined here
+    = fix add [[env.production.kv_namespaces]] with its own id
+
+✖ 1 error  ▲ 0 warnings
+```
+
+Every finding has a rule ID, a location in the config file, and a fix. Every rule has its own page explaining the failure it prevents.
+
+## Open core
+
+The `bindwise` CLI and the GitHub Action are free and MIT licensed. They include every rule, every output format and the drift command, which you can run on your machine or in CI.
+
+[Bindwise Cloud](/bindwise/cloud/) is a planned hosted service for teams that want deployed Workers monitored on a schedule, with alerts and an audit history. It is not live yet.
+
+## Where to go next
+
+<CardGrid>
+	<LinkCard title="Getting started" description="Install the CLI and run your first check." href="/bindwise/getting-started/" />
+	<LinkCard title="Why Bindwise" description="The Wrangler behaviours that make these bugs easy to ship." href="/bindwise/why-bindwise/" />
+	<LinkCard title="Rules" description="All 18 rules, with examples in TOML and JSONC." href="/bindwise/rules/" />
+	<LinkCard title="CI and GitHub Action" description="Fail the pull request instead of the deploy." href="/bindwise/guides/ci/" />
+</CardGrid>

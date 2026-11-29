@@ -1,0 +1,33 @@
+---
+title: Bindwise Cloud
+description: The planned hosted service for Bindwise — scheduled drift monitoring, an org dashboard, alerts, PR comments, policy packs and audit history. Not live yet.
+tableOfContents: false
+---
+
+import { Aside } from '@astrojs/starlight/components';
+import Pricing from '../../../components/Pricing.astro';
+
+<Aside type="caution" title="Not live yet">
+Bindwise Cloud is in development. There is no sign-up, nothing is billed, and the paid tiers below are a waitlist. The open-source CLI and GitHub Action are complete on their own.
+</Aside>
+
+The open-source CLI checks a config when you run it. Bindwise Cloud is for the time in between: it watches deployed Workers and tells you when they stop matching the repository.
+
+## What it adds
+
+- **Scheduled drift monitoring.** The same comparison as `bindwise drift`, run on a schedule against every connected Worker and environment.
+- **Org dashboard.** Every Worker in the organisation, its environments and its open findings, in one place.
+- **Slack and Discord alerts.** A message when a deployed Worker drifts, or when a new error appears on the default branch.
+- **PR comment bot.** One comment per pull request with the findings and the binding matrix for changed configs, updated on each push.
+- **Policy packs.** Shared rule severities and organisation-specific checks, applied to every repository.
+- **Audit history.** A record of findings and drift over time.
+
+Like the CLI, Cloud is designed to use read-only Cloudflare API access and to compare secret names, never secret values.
+
+## Pricing
+
+<Pricing compact />
+
+## Joining the waitlist
+
+The waitlist lives in [GitHub Discussions](https://github.com/AuZanPs/bindwise/discussions). Tell us how many Workers you run and which features matter most. There is no form and nothing to sign up for.

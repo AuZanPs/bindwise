@@ -1,0 +1,130 @@
+---
+title: CLI
+description: Every bindwise command and flag — check, matrix, drift, rules and init — with exit codes and output formats.
+---
+
+```sh
+bindwise <command> [options]
+```
+
+Install with `npm i -D bindwise` or `pnpm add -D bindwise`, or run any command with `npx bindwise`. Requires Node.js 20 or later.
+
+| Command | Purpose |
+| ------- | ------- |
+| [`check`](#bindwise-check) | Lint every Wrangler config under the given paths. |
+| [`matrix`](#bindwise-matrix) | Print every binding against every environment. |
+| [`drift`](#bindwise-drift) | Compare an environment with the deployed Worker. |
+| [`rules`](#bindwise-rules) | List rules, or explain one. |
+| [`init`](#bindwise-init) | Write a starter `bindwise.json`. |
+
+## `bindwise check`
+
+```sh
+bindwise check [paths...] [options]
+```
+
+Discovers every `wrangler.toml`, `wrangler.json` and `wrangler.jsonc` under `paths` (default `.`), skipping `node_modules`, `.wrangler` and `dist`, and lints each one.
+
+| Flag | Default | Description |
+| ---- | ------- | ----------- |
+| `--format <format>` | `pretty` | `pretty`, `json`, `sarif`, `github` or `markdown`. `github` is selected automatically when `GITHUB_ACTIONS=true` and no format is given. |
+| `--output <file>` | stdout | Write the report to a file. |
+| `--env <name>` | all | Only report findings for this environment. Repeat to include several. |
+| `--max-warnings <n>` | none | Exit with code `1` if there are more than `n` warnings. |
+| `--no-source` | | Skip the source cross-check (BW011, BW012, BW013). |
+| `--quiet` | | Report errors only. |
+| `--config <file>` | | Use this config file instead of `bindwise.json` or `package.json`. |
+
+```sh
+# Only production, as SARIF
+bindwise check --env production --format sarif --output bindwise.sarif
+
+# Two Workers in a monorepo, no warnings allowed
+bindwise check apps/api services/auth --max-warnings 0
+```
+
+### Output formats
+
+| Format | Use |
+| ------ | --- |
+| `pretty` | Human-readable report with code frames. The default in a terminal. |
+| `json` | Machine-readable findings, for scripts and dashboards. |
+| `sarif` | SARIF 2.1.0, for GitHub code scanning and other SARIF viewers. |
+| `github` | GitHub Actions workflow commands, shown as annotations on pull requests. |
+| `markdown` | A summary table, for job summaries and PR comments. |
+
+## `bindwise matrix`
+
+```sh
+bindwise matrix [path]
+```
+
+Prints a table of every binding and var against every environment of each config under `path` (default `.`).
+
+```txt
+binding    kind            (top level)  staging  production
+CACHE      kv              ✓            ✓        ✗
+DB         d1              ✓            ✓        ✓
+UPLOADS    r2              ✓            ✗        ✓
+AUTH       service         ✓            ✓        ✓
+ROOMS      durable_object  ✓            ✓        ✓
+JOBS       queue           ✓            ≠        ✓
+API_HOST   var             ✓            ✓        ✗
+```
+
+| Symbol | Meaning |
+| ------ | ------- |
+| `✓` | Present. |
+| `✗` | Missing. |
+| `≠` | A binding with this name exists, but of a different kind. |
+
+The matrix is a review tool: it never fails. Use `check` to enforce.
+
+## `bindwise drift`
+
+```sh
+bindwise drift --env <name> [path] [options]
+```
+
+Fetches the deployed Worker's settings from the Cloudflare API and reports bindings, vars and compatibility date that differ between the config and the deployment, plus secrets that exist in only one place. Secret values are never read.
+
+Requires two environment variables:
+
+| Variable | Description |
+| -------- | ----------- |
+| `CLOUDFLARE_API_TOKEN` | API token with **Workers Scripts: Read**. |
+| `CLOUDFLARE_ACCOUNT_ID` | The account that owns the Worker. |
+
+| Flag | Description |
+| ---- | ----------- |
+| `--env <name>` | Environment to compare. Required. |
+| `--format <format>` | Same formats as `check`. |
+| `--script <name>` | Deployed Worker name, when it differs from the name Wrangler would derive. |
+
+See [Drift detection](/bindwise/guides/drift/).
+
+## `bindwise rules`
+
+```sh
+bindwise rules          # list all rules with default severity
+bindwise rules BW001    # explain one rule
+bindwise rules env-missing-binding
+```
+
+Rules can be referenced by ID or by name.
+
+## `bindwise init`
+
+```sh
+bindwise init
+```
+
+Writes a starter `bindwise.json` to the current directory with the `$schema` reference and the default options. See [Configuration](/bindwise/guides/configuration/).
+
+## Exit codes
+
+| Code | Meaning |
+| ---- | ------- |
+| `0` | No errors. |
+| `1` | Errors found, or more warnings than `--max-warnings` allows. |
+| `2` | Usage or configuration error. |

@@ -1,0 +1,142 @@
+---
+title: BW004 shared-resource
+description: "Reports production and non-production environments that point at the same KV namespace, D1 database, R2 bucket, queue or Hyperdrive config."
+---
+
+import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import RuleMeta from '../../../components/RuleMeta.astro';
+
+<RuleMeta id="BW004" />
+
+## What it catches
+
+A production environment and a non-production environment that bind the same underlying resource: the same KV `id`, D1 `database_id`, R2 `bucket_name`, queue name or Hyperdrive `id`. The top level counts as non-production unless its name is listed in [`productionEnvs`](/bindwise/guides/configuration/#productionenvs).
+
+## Why it matters
+
+The usual way to fix [BW001](/bindwise/rules/bw001-env-missing-binding/) is to copy the block into the environment, ID included. Now `wrangler dev`, staging and production all write to one database. A migration tested in staging runs against production data; a cache flush in development empties the production cache.
+
+## Example report
+
+```txt
+warning BW004 env.production and env.staging share D1 database "acme-db"
+   ┌─ wrangler.toml
+ 14 │ database_id = "c3d0e2a1-6b7f-4a58-9e21-0f4d8b6c7a19"
+    │               ^ same id as env.staging (line 9)
+    = fix create a separate database for staging
+```
+
+## Bad
+
+<Tabs syncKey="config-format">
+<TabItem label="wrangler.toml">
+
+```toml title="wrangler.toml"
+name = "acme-api"
+main = "src/index.ts"
+compatibility_date = "2026-10-01"
+
+[[env.staging.d1_databases]]
+binding = "DB"
+database_name = "acme-db"
+database_id = "c3d0e2a1-6b7f-4a58-9e21-0f4d8b6c7a19"
+
+[[env.production.d1_databases]]
+binding = "DB"
+database_name = "acme-db"
+database_id = "c3d0e2a1-6b7f-4a58-9e21-0f4d8b6c7a19"
+```
+
+</TabItem>
+<TabItem label="wrangler.jsonc">
+
+```jsonc title="wrangler.jsonc"
+{
+  "name": "acme-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-10-01",
+  "env": {
+    "staging": {
+      "d1_databases": [
+        { "binding": "DB", "database_name": "acme-db", "database_id": "c3d0e2a1-6b7f-4a58-9e21-0f4d8b6c7a19" }
+      ]
+    },
+    "production": {
+      "d1_databases": [
+        { "binding": "DB", "database_name": "acme-db", "database_id": "c3d0e2a1-6b7f-4a58-9e21-0f4d8b6c7a19" }
+      ]
+    }
+  }
+}
+```
+
+</TabItem>
+</Tabs>
+
+
+## Good
+
+<Tabs syncKey="config-format">
+<TabItem label="wrangler.toml">
+
+```toml title="wrangler.toml"
+name = "acme-api"
+main = "src/index.ts"
+compatibility_date = "2026-10-01"
+
+[[env.staging.d1_databases]]
+binding = "DB"
+database_name = "acme-db-staging"
+database_id = "7e51b9d2-0c3a-4f86-b1d4-5a9e2c8f6b03"
+
+[[env.production.d1_databases]]
+binding = "DB"
+database_name = "acme-db"
+database_id = "c3d0e2a1-6b7f-4a58-9e21-0f4d8b6c7a19"
+```
+
+</TabItem>
+<TabItem label="wrangler.jsonc">
+
+```jsonc title="wrangler.jsonc"
+{
+  "name": "acme-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-10-01",
+  "env": {
+    "staging": {
+      "d1_databases": [
+        { "binding": "DB", "database_name": "acme-db-staging", "database_id": "7e51b9d2-0c3a-4f86-b1d4-5a9e2c8f6b03" }
+      ]
+    },
+    "production": {
+      "d1_databases": [
+        { "binding": "DB", "database_name": "acme-db", "database_id": "c3d0e2a1-6b7f-4a58-9e21-0f4d8b6c7a19" }
+      ]
+    }
+  }
+}
+```
+
+</TabItem>
+</Tabs>
+
+
+Some resources are meant to be shared, such as a read-only R2 bucket of public assets. In that case set the rule to `off` or `info` for the project.
+
+## Configure or disable
+
+Change the severity, or turn the rule off, in `bindwise.json`:
+
+```json title="bindwise.json"
+{
+  "rules": { "shared-resource": "off" }
+}
+```
+
+The ID works too: `"BW004": "off"`. Severities are `off`, `info`, `warning` and `error`; see [Configuration](/bindwise/guides/configuration/#rules).
+
+## Related rules
+
+- [BW001 env-missing-binding](/bindwise/rules/bw001-env-missing-binding/)
+- [BW006 remote-binding](/bindwise/rules/bw006-remote-binding/)

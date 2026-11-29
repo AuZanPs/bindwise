@@ -1,0 +1,7 @@
+---
+import Default from '@astrojs/starlight/components/Footer.astro';
+import SiteFooter from './landing/SiteFooter.astro';
+const isHero = Boolean(Astro.locals.starlightRoute.entry.data.hero);
+---
+
+{isHero ? <SiteFooter /> : <Default />}

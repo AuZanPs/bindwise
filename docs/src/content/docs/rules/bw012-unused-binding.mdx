@@ -1,0 +1,123 @@
+---
+title: BW012 unused-binding
+description: "Reports bindings that are declared in the Wrangler config but never referenced in source."
+---
+
+import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import RuleMeta from '../../../components/RuleMeta.astro';
+
+<RuleMeta id="BW012" />
+
+## What it catches
+
+A binding or var declared in the config whose name never appears as an `env` read in the files matched by [`sourceGlobs`](/bindwise/guides/configuration/#sourceglobs).
+
+## Why it matters
+
+Unused bindings are usually leftovers: a cache that was removed, a queue from an old feature. They make the config harder to review and keep resources alive that could be deleted. The rule is `info` by default because some bindings are read in ways static analysis cannot see.
+
+## Example report
+
+```txt
+info BW012 binding "LEGACY_CACHE" is never read in source
+   ┌─ wrangler.toml
+ 10 │ binding = "LEGACY_CACHE"
+    │           ^^^^^^^^^^^^^^ no env.LEGACY_CACHE in src/**
+```
+
+## Bad
+
+<Tabs syncKey="config-format">
+<TabItem label="wrangler.toml">
+
+```toml title="wrangler.toml"
+name = "acme-api"
+main = "src/index.ts"
+compatibility_date = "2026-10-01"
+
+[[kv_namespaces]]
+binding = "CACHE"
+id = "4f1c8e0a9b7d4c2e8f6a1b3c5d7e9f01"
+
+[[kv_namespaces]]
+binding = "LEGACY_CACHE"
+id = "5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b"
+```
+
+</TabItem>
+<TabItem label="wrangler.jsonc">
+
+```jsonc title="wrangler.jsonc"
+{
+  "name": "acme-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-10-01",
+  "kv_namespaces": [
+    { "binding": "CACHE", "id": "4f1c8e0a9b7d4c2e8f6a1b3c5d7e9f01" },
+    { "binding": "LEGACY_CACHE", "id": "5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b" }
+  ]
+}
+```
+
+</TabItem>
+</Tabs>
+
+
+## Good
+
+<Tabs syncKey="config-format">
+<TabItem label="wrangler.toml">
+
+```toml title="wrangler.toml"
+name = "acme-api"
+main = "src/index.ts"
+compatibility_date = "2026-10-01"
+
+[[kv_namespaces]]
+binding = "CACHE"
+id = "4f1c8e0a9b7d4c2e8f6a1b3c5d7e9f01"
+```
+
+</TabItem>
+<TabItem label="wrangler.jsonc">
+
+```jsonc title="wrangler.jsonc"
+{
+  "name": "acme-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-10-01",
+  "kv_namespaces": [
+    { "binding": "CACHE", "id": "4f1c8e0a9b7d4c2e8f6a1b3c5d7e9f01" }
+  ]
+}
+```
+
+</TabItem>
+</Tabs>
+
+
+Bindings read only by a framework or a shared package outside `sourceGlobs` will show up here. Add that code to `sourceGlobs`, or leave the rule at `info`.
+
+## Configure or disable
+
+To make it a gate instead, raise it to `warning`:
+
+```json title="bindwise.json"
+{
+  "rules": { "unused-binding": "warning" }
+}
+```
+
+To turn it off entirely:
+
+```json title="bindwise.json"
+{
+  "rules": { "unused-binding": "off" }
+}
+```
+
+The ID works too: `"BW012": "off"`. Severities are `off`, `info`, `warning` and `error`; see [Configuration](/bindwise/guides/configuration/#rules).
+
+## Related rules
+
+- [BW011 undeclared-binding](/bindwise/rules/bw011-undeclared-binding/)

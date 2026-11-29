@@ -1,0 +1,27 @@
+---
+title: Rules
+description: All 18 Bindwise rules by category, with default severities. Each rule has a page with bad and good examples in TOML and JSONC.
+---
+
+import RulesIndex from '../../../components/RulesIndex.astro';
+
+Every rule has an ID (`BW001`) and a name (`env-missing-binding`). Either works in [`bindwise.json`](/bindwise/guides/configuration/#rules) and with `bindwise rules <id>`. Severities are `off`, `info`, `warning` and `error`. Errors set exit code `1`.
+
+<RulesIndex />
+
+## Changing severities
+
+```json title="bindwise.json"
+{
+  "rules": {
+    "unused-binding": "off",
+    "BW004": "error"
+  }
+}
+```
+
+## What each rule reads
+
+- **Wrangler config** rules only look at `wrangler.toml`, `wrangler.json` or `wrangler.jsonc`, with every named environment resolved.
+- **Config + source** rules also scan your Worker's source files, matched by [`sourceGlobs`](/bindwise/guides/configuration/#sourceglobs). Skip them with `--no-source`.
+- **Project files** rules look at the files next to the config, such as `.gitignore` and `.dev.vars`.

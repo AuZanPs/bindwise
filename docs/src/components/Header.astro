@@ -1,0 +1,126 @@
+---
+import config from 'virtual:starlight/user-config';
+import LanguageSelect from 'virtual:starlight/components/LanguageSelect';
+import Search from 'virtual:starlight/components/Search';
+import SiteTitle from 'virtual:starlight/components/SiteTitle';
+import SocialIcons from 'virtual:starlight/components/SocialIcons';
+import ThemeSelect from 'virtual:starlight/components/ThemeSelect';
+
+const shouldRenderSearch =
+	config.pagefind || config.components.Search !== '@astrojs/starlight/components/Search.astro';
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const path = Astro.url.pathname;
+const nav = [
+	{ label: 'Docs', href: `${base}/introduction/`, match: ['/introduction', '/getting-started', '/why-bindwise', '/guides/'] },
+	{ label: 'Rules', href: `${base}/rules/`, match: ['/rules'] },
+	{ label: 'CLI', href: `${base}/reference/cli/`, match: ['/reference/'] },
+	{ label: 'Cloud', href: `${base}/cloud/`, match: ['/cloud'] },
+];
+const isCurrent = (match: string[]) => match.some((m) => path.startsWith(`${base}${m}`));
+---
+
+<div class="header">
+	<div class="title-wrapper sl-flex"><SiteTitle /></div>
+	<div class="sl-flex print:hidden search-wrap">{shouldRenderSearch && <Search />}</div>
+	<div class="sl-hidden md:sl-flex print:hidden right-group">
+		<nav class="bw-header-nav" aria-label="Primary">
+			{nav.map((item) => (
+				<a href={item.href} aria-current={isCurrent(item.match) ? 'page' : undefined}>
+					{item.label}
+				</a>
+			))}
+		</nav>
+		<div class="sl-flex social-icons"><SocialIcons /></div>
+		<ThemeSelect />
+		<LanguageSelect />
+	</div>
+</div>
+
+<style>
+	@layer starlight.core {
+		.header {
+			display: flex;
+			gap: var(--sl-nav-gap);
+			justify-content: space-between;
+			align-items: center;
+			height: 100%;
+		}
+		.title-wrapper {
+			overflow: clip;
+			padding: 0.25rem;
+			margin: -0.25rem;
+			min-width: 0;
+		}
+		.right-group,
+		.social-icons {
+			gap: 0.75rem;
+			align-items: center;
+		}
+		@media (min-width: 50rem) {
+			:global(:root[data-has-sidebar]) {
+				--__sidebar-pad: calc(2 * var(--sl-nav-pad-x));
+			}
+			:global(:root:not([data-has-toc])) {
+				--__toc-width: 0rem;
+			}
+			.header {
+				--__sidebar-width: max(0rem, var(--sl-content-inline-start, 0rem) - var(--sl-nav-pad-x));
+				--__main-column-fr: calc(
+					(
+							100% + var(--__sidebar-pad, 0rem) - var(--__toc-width, var(--sl-sidebar-width)) -
+								(2 * var(--__toc-width, var(--sl-nav-pad-x))) - var(--sl-content-inline-start, 0rem) -
+								var(--sl-content-width)
+						) / 2
+				);
+				display: grid;
+				grid-template-columns:
+					minmax(
+						calc(var(--__sidebar-width) + max(0rem, var(--__main-column-fr) - var(--sl-nav-gap))),
+						auto
+					)
+					1fr
+					auto;
+				align-content: center;
+			}
+		}
+	}
+	.search-wrap {
+		min-width: 0;
+	}
+	.bw-header-nav {
+		display: none;
+	}
+	@media (min-width: 64rem) {
+		:global(:root:not([data-has-sidebar])) .bw-header-nav {
+			display: flex;
+		}
+	}
+	@media (min-width: 82rem) {
+		.bw-header-nav {
+			display: flex;
+		}
+	}
+	.social-icons :global(a) {
+		display: inline-grid;
+		place-items: center;
+		width: 44px;
+		height: 44px;
+		margin: 0;
+		padding: 0;
+		border-radius: 999px;
+		color: var(--bw-text-2);
+	}
+	:global(:root:not([data-has-sidebar])) .right-group {
+		display: flex;
+	}
+	@media (max-width: 30rem) {
+		:global(:root:not([data-has-sidebar])) .social-icons {
+			display: none;
+		}
+	}
+	.social-icons :global(a:hover) {
+		background: var(--bw-surface);
+		color: var(--bw-text);
+	}
+</style>

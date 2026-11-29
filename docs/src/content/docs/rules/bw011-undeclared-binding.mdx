@@ -1,0 +1,147 @@
+---
+title: BW011 undeclared-binding
+description: "Reports names read from env in source code that no environment declares as a binding, var or required secret."
+---
+
+import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import RuleMeta from '../../../components/RuleMeta.astro';
+
+<RuleMeta id="BW011" />
+
+## What it catches
+
+A name your source code reads from the Worker environment that is not declared anywhere in the config. Bindwise recognises:
+
+- `env.X` and `env["X"]`
+- `c.env.X`, as used by Hono and similar frameworks
+- destructuring, such as `const { X } = env`
+
+Names listed in `secrets.required` count as declared, because secrets are not part of the binding config.
+
+## Why it matters
+
+An undeclared name is always `undefined` at runtime, in every environment. Typos (`env.CAHCE`), bindings removed from the config but not from the code, and secrets that were set by hand on one machine all end up here. TypeScript types generated from an old config will not catch it.
+
+## Example report
+
+```txt
+error BW011 src/routes/users.ts reads env.SESSIONS, which no environment declares
+   ┌─ src/routes/users.ts
+ 14 │   const session = await c.env.SESSIONS.get(token);
+    │                         ^^^^^^^^^^^^^^ not a binding, var or required secret
+    = fix declare a binding named SESSIONS, or list it in secrets.required
+```
+
+## Bad
+
+<Tabs syncKey="config-format">
+<TabItem label="wrangler.toml">
+
+```toml title="wrangler.toml"
+name = "acme-api"
+main = "src/index.ts"
+compatibility_date = "2026-10-01"
+
+[[kv_namespaces]]
+binding = "CACHE"
+id = "4f1c8e0a9b7d4c2e8f6a1b3c5d7e9f01"
+```
+
+</TabItem>
+<TabItem label="wrangler.jsonc">
+
+```jsonc title="wrangler.jsonc"
+{
+  "name": "acme-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-10-01",
+  "kv_namespaces": [
+    { "binding": "CACHE", "id": "4f1c8e0a9b7d4c2e8f6a1b3c5d7e9f01" }
+  ]
+}
+```
+
+</TabItem>
+</Tabs>
+
+```ts title="src/routes/users.ts"
+app.get('/me', async (c) => {
+  const token = c.req.header('authorization') ?? '';
+  const session = await c.env.SESSIONS.get(token);
+  const { STRIPE_KEY } = c.env;
+  // …
+});
+```
+
+
+## Good
+
+<Tabs syncKey="config-format">
+<TabItem label="wrangler.toml">
+
+```toml title="wrangler.toml"
+name = "acme-api"
+main = "src/index.ts"
+compatibility_date = "2026-10-01"
+
+[[kv_namespaces]]
+binding = "CACHE"
+id = "4f1c8e0a9b7d4c2e8f6a1b3c5d7e9f01"
+
+[[kv_namespaces]]
+binding = "SESSIONS"
+id = "0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a"
+
+[secrets]
+required = ["STRIPE_KEY"]
+```
+
+</TabItem>
+<TabItem label="wrangler.jsonc">
+
+```jsonc title="wrangler.jsonc"
+{
+  "name": "acme-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-10-01",
+  "kv_namespaces": [
+    { "binding": "CACHE", "id": "4f1c8e0a9b7d4c2e8f6a1b3c5d7e9f01" },
+    { "binding": "SESSIONS", "id": "0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a" }
+  ],
+  "secrets": {
+    "required": ["STRIPE_KEY"]
+  }
+}
+```
+
+</TabItem>
+</Tabs>
+
+
+Source is matched with [`sourceGlobs`](/bindwise/guides/configuration/#sourceglobs). Dynamic reads such as `env[name]` cannot be checked and are skipped.
+
+## Configure or disable
+
+Skip all source rules for one run with `--no-source`, or set this rule's severity:
+
+```json title="bindwise.json"
+{
+  "rules": { "undeclared-binding": "info" }
+}
+```
+
+To turn it off entirely:
+
+```json title="bindwise.json"
+{
+  "rules": { "undeclared-binding": "off" }
+}
+```
+
+The ID works too: `"BW011": "off"`. Severities are `off`, `info`, `warning` and `error`; see [Configuration](/bindwise/guides/configuration/#rules).
+
+## Related rules
+
+- [BW012 unused-binding](/bindwise/rules/bw012-unused-binding/)
+- [BW001 env-missing-binding](/bindwise/rules/bw001-env-missing-binding/)
+- [BW018 secrets-required](/bindwise/rules/bw018-secrets-required/)

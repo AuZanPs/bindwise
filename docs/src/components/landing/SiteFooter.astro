@@ -1,0 +1,54 @@
+---
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const repo = 'https://github.com/AuZanPs/bindwise';
+const cols = [
+	{
+		title: 'Docs',
+		links: [
+			{ label: 'Introduction', href: `${base}/introduction/` },
+			{ label: 'Getting started', href: `${base}/getting-started/` },
+			{ label: 'Configuration', href: `${base}/guides/configuration/` },
+			{ label: 'CLI reference', href: `${base}/reference/cli/` },
+		],
+	},
+	{
+		title: 'Guides',
+		links: [
+			{ label: 'CI and GitHub Action', href: `${base}/guides/ci/` },
+			{ label: 'Monorepos', href: `${base}/guides/monorepos/` },
+			{ label: 'Drift detection', href: `${base}/guides/drift/` },
+			{ label: 'All rules', href: `${base}/rules/` },
+		],
+	},
+	{
+		title: 'Project',
+		links: [
+			{ label: 'GitHub', href: repo },
+			{ label: 'Discussions', href: `${repo}/discussions` },
+			{ label: 'Issues', href: `${repo}/issues` },
+			{ label: 'Bindwise Cloud', href: `${base}/cloud/` },
+		],
+	},
+];
+---
+
+<footer class="bw-site-footer not-content">
+	<div class="bw-site-footer-brand">
+		<p class="bw-wordmark-lg">bindwise</p>
+		<p>A linter for Wrangler config, the source that reads it, and the Workers it deploys.</p>
+	</div>
+	{cols.map((col) => (
+		<nav aria-label={col.title}>
+			<h2>{col.title}</h2>
+			<ul>
+				{col.links.map((l) => (
+					<li><a href={l.href}>{l.label}</a></li>
+				))}
+			</ul>
+		</nav>
+	))}
+	<div class="bw-site-footer-base">
+		<span>MIT License · Built by <a href="https://github.com/AuZanPs">Auzan PS</a></span>
+		<span>Not affiliated with Cloudflare. Cloudflare and Workers are trademarks of Cloudflare, Inc.</span>
+	</div>
+</footer>

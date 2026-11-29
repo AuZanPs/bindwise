@@ -1,0 +1,128 @@
+---
+title: BW010 duplicate-binding
+description: "Reports two bindings that share a name in the same environment."
+---
+
+import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import RuleMeta from '../../../components/RuleMeta.astro';
+
+<RuleMeta id="BW010" />
+
+## What it catches
+
+Two bindings with the same name in one environment, across all binding kinds and `vars`. For example a KV namespace and an R2 bucket both called `STORAGE`, or a var and a secret with the same name.
+
+## Why it matters
+
+Each binding becomes one property on `env`. With two bindings of the same name, only one of them is reachable, and which one depends on how the config is processed. Code written against the KV API receives an R2 bucket, and fails with an unhelpful error at runtime. Wrangler rejects some of these combinations at deploy time; Bindwise catches all of them before.
+
+## Example report
+
+```txt
+error BW010 env.production declares "STORAGE" twice
+   ┌─ wrangler.toml
+ 11 │ binding = "STORAGE"   # kv_namespaces
+    ⋮
+ 15 │ binding = "STORAGE"   # r2_buckets
+    │           ^^^^^^^^^ second binding with this name
+    = fix rename one of the bindings
+```
+
+## Bad
+
+<Tabs syncKey="config-format">
+<TabItem label="wrangler.toml">
+
+```toml title="wrangler.toml"
+name = "acme-api"
+main = "src/index.ts"
+compatibility_date = "2026-10-01"
+
+[[kv_namespaces]]
+binding = "STORAGE"
+id = "4f1c8e0a9b7d4c2e8f6a1b3c5d7e9f01"
+
+[[r2_buckets]]
+binding = "STORAGE"
+bucket_name = "acme-uploads"
+```
+
+</TabItem>
+<TabItem label="wrangler.jsonc">
+
+```jsonc title="wrangler.jsonc"
+{
+  "name": "acme-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-10-01",
+  "kv_namespaces": [
+    { "binding": "STORAGE", "id": "4f1c8e0a9b7d4c2e8f6a1b3c5d7e9f01" }
+  ],
+  "r2_buckets": [
+    { "binding": "STORAGE", "bucket_name": "acme-uploads" }
+  ]
+}
+```
+
+</TabItem>
+</Tabs>
+
+
+## Good
+
+<Tabs syncKey="config-format">
+<TabItem label="wrangler.toml">
+
+```toml title="wrangler.toml"
+name = "acme-api"
+main = "src/index.ts"
+compatibility_date = "2026-10-01"
+
+[[kv_namespaces]]
+binding = "CACHE"
+id = "4f1c8e0a9b7d4c2e8f6a1b3c5d7e9f01"
+
+[[r2_buckets]]
+binding = "UPLOADS"
+bucket_name = "acme-uploads"
+```
+
+</TabItem>
+<TabItem label="wrangler.jsonc">
+
+```jsonc title="wrangler.jsonc"
+{
+  "name": "acme-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-10-01",
+  "kv_namespaces": [
+    { "binding": "CACHE", "id": "4f1c8e0a9b7d4c2e8f6a1b3c5d7e9f01" }
+  ],
+  "r2_buckets": [
+    { "binding": "UPLOADS", "bucket_name": "acme-uploads" }
+  ]
+}
+```
+
+</TabItem>
+</Tabs>
+
+
+Name bindings for what they hold, not the storage kind. It makes code easier to read and collisions less likely.
+
+## Configure or disable
+
+Change the severity, or turn the rule off, in `bindwise.json`:
+
+```json title="bindwise.json"
+{
+  "rules": { "duplicate-binding": "off" }
+}
+```
+
+The ID works too: `"BW010": "off"`. Severities are `off`, `info`, `warning` and `error`; see [Configuration](/bindwise/guides/configuration/#rules).
+
+## Related rules
+
+- [BW001 env-missing-binding](/bindwise/rules/bw001-env-missing-binding/)
+- [BW018 secrets-required](/bindwise/rules/bw018-secrets-required/)

@@ -1,0 +1,33 @@
+---
+import { rules, ruleSlug } from '../data/rules.mjs';
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const groups = [...new Set(rules.map((r) => r.category))];
+const md = (s: string) =>
+	s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/`([^`]+)`/g, '<code>$1</code>');
+---
+
+<div class="not-content bw-rules-index">
+	{groups.map((group) => (
+		<section class="bw-rules-table" aria-label={group}>
+			<div class="bw-rules-cat">{group}</div>
+			{rules
+				.filter((r) => r.category === group)
+				.map((r) => (
+					<a href={`${base}/${ruleSlug(r)}/`}>
+						<span class="id">{r.id}</span>
+						<span class="name">{r.name}</span>
+						<span class="summary" set:html={md(r.summary)} />
+						<span class="sev"><span class:list={['bw-sev', `bw-sev--${r.severity}`]}>{r.severity}</span></span>
+					</a>
+				))}
+		</section>
+	))}
+</div>
+
+<style>
+	.bw-rules-index {
+		display: flex;
+		flex-direction: column;
+		gap: 16px;
+	}
+</style>

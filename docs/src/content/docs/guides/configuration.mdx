@@ -1,0 +1,91 @@
+---
+title: Configuration
+description: Configure Bindwise with bindwise.json or package.json — rule severities, production environments, source globs and ignores.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+Bindwise works with no configuration. To change its behaviour, add a `bindwise.json` at the root of your project, or a `"bindwise"` key in `package.json`. Generate a starter file with:
+
+```sh
+npx bindwise init
+```
+
+## Example
+
+```json title="bindwise.json"
+{
+  "$schema": "https://unpkg.com/bindwise/schema.json",
+  "rules": { "compatibility-date": "off", "BW012": "warning" },
+  "productionEnvs": ["production", "prod", "live"],
+  "sourceGlobs": ["src/**/*.{ts,tsx,js,jsx,mjs,cjs}"],
+  "compatibilityMaxAgeDays": 365,
+  "ignore": ["examples/**"]
+}
+```
+
+The same settings in `package.json`:
+
+```json title="package.json"
+{
+  "name": "acme-api",
+  "bindwise": {
+    "productionEnvs": ["production"],
+    "rules": { "unused-binding": "off" }
+  }
+}
+```
+
+Pass a file explicitly with `--config <file>`.
+
+## Options
+
+### `rules`
+
+Change the severity of any rule. Keys are a rule **ID** (`BW012`) or a rule **name** (`unused-binding`). Values are one of:
+
+| Severity  | Effect |
+| --------- | ------ |
+| `off`     | The rule does not run. |
+| `info`    | Reported, never affects the exit code. |
+| `warning` | Reported, fails only when over `--max-warnings` or with the action's `fail-on: warning`. |
+| `error`   | Reported, exit code `1`. |
+
+```json
+{ "rules": { "BW015": "error", "shared-resource": "error", "BW008": "off" } }
+```
+
+Default severities are listed in the [rules index](/bindwise/rules/).
+
+### `productionEnvs`
+
+Environment names treated as production. Default: `["production", "prod", "live"]`.
+
+Several rules depend on it: [BW004](/bindwise/rules/bw004-shared-resource/) compares production environments with non-production ones, [BW006](/bindwise/rules/bw006-remote-binding/) escalates when a remote binding touches a production resource, and [BW015](/bindwise/rules/bw015-workers-dev-production/) only checks production environments.
+
+### `sourceGlobs`
+
+Files scanned for binding reads by the source rules ([BW011](/bindwise/rules/bw011-undeclared-binding/), [BW012](/bindwise/rules/bw012-unused-binding/), [BW013](/bindwise/rules/bw013-nodejs-compat/)). Globs are resolved relative to each Wrangler config file. Default: `["src/**/*.{ts,tsx,js,jsx,mjs,cjs}"]`.
+
+To skip source checks for a single run, use `--no-source`.
+
+### `compatibilityMaxAgeDays`
+
+Maximum age, in days, of `compatibility_date` before [BW008](/bindwise/rules/bw008-compatibility-date/) warns. Default: `365`.
+
+### `ignore`
+
+Globs for paths that are never searched for config files. `node_modules`, `.wrangler` and `dist` are always skipped.
+
+## Precedence
+
+1. `--config <file>`, if given.
+2. `bindwise.json` in the current directory.
+3. The `"bindwise"` key in `package.json` in the current directory.
+4. Built-in defaults.
+
+A config file that fails to parse, or that sets an unknown rule, exits with code `2`.
+
+<Aside type="tip">
+The `$schema` URL gives you autocompletion and validation in editors that support JSON Schema.
+</Aside>

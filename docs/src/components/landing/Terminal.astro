@@ -1,0 +1,34 @@
+---
+// Static, hand-set mock of `npx bindwise check` output.
+const e = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const span = (cls: string, s: string) => `<span class="${cls}">${e(s)}</span>`;
+
+const lines = [
+	`${span('t-dim', '~/acme-api')} ${span('t-prompt', '$')} ${span('t-strong', 'npx bindwise check')}`,
+	`${span('t-dim', 'bindwise v1 · wrangler.toml · 3 environments · 9 bindings')}`,
+	``,
+	`${span('t-err t-tag', 'error')} ${span('t-strong', 'BW001')} env.production is missing binding ${span('t-strong', '"CACHE"')}`,
+	`${span('t-dim', '   ┌─ wrangler.toml')}`,
+	`${span('t-dim', '  6 │')} [[kv_namespaces]]`,
+	`${span('t-dim', '  7 │')} binding = "CACHE"`,
+	`${span('t-dim', '    │')}           ${span('t-dim', '─────── declared at the top level')}`,
+	`${span('t-dim', '    ⋮')}`,
+	`${span('t-dim', ' 18 │')} [env.production]`,
+	`${span('t-dim', '    │')} ${span('t-err', '^^^^^^^^^^^^^^^^ not inherited: env.CACHE is undefined here')}`,
+	`${span('t-dim', '    =')} ${span('t-strong', 'fix')} add [[env.production.kv_namespaces]] with its own id`,
+	``,
+	`${span('t-warn t-tag', 'warn ')} ${span('t-strong', 'BW003')} env.staging service ${span('t-strong', '"AUTH"')} targets ${span('t-strong', '"auth"')}`,
+	`${span('t-dim', '    =')} ${span('t-strong', 'fix')} staging calls production; use service = "auth-staging"`,
+	``,
+	`${span('t-err', '✖ 1 error')}  ${span('t-warn', '▲ 1 warning')}  ${span('t-dim', '· exit code 1')}`,
+];
+---
+
+<figure class="bw-term" aria-label="Example output of npx bindwise check">
+	<div class="bw-term-bar" aria-hidden="true">
+		<span class="dots"><i></i><i></i><i></i></span>
+		<span class="title">acme-api — zsh</span>
+		<span class="spacer"></span>
+	</div>
+	<pre class="bw-term-body"><code set:html={lines.join('\n')} /></pre>
+</figure>

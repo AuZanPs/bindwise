@@ -1,0 +1,90 @@
+---
+title: Getting started
+description: Install Bindwise, run your first check, and add it to your project scripts.
+---
+
+import { Tabs, TabItem, Steps, Aside } from '@astrojs/starlight/components';
+
+Bindwise needs **Node.js 20 or later**. It does not need Wrangler to be installed, and `bindwise check` never contacts Cloudflare.
+
+## Try it without installing
+
+Run it from the root of a repository that contains a Wrangler config:
+
+```sh
+npx bindwise check
+```
+
+## Install it in a project
+
+<Tabs syncKey="pkg">
+	<TabItem label="npm">
+		```sh
+		npm i -D bindwise
+		```
+	</TabItem>
+	<TabItem label="pnpm">
+		```sh
+		pnpm add -D bindwise
+		```
+	</TabItem>
+</Tabs>
+
+Then add a script so everyone runs the same version:
+
+```json title="package.json" ins={3}
+{
+  "scripts": {
+    "lint:wrangler": "bindwise check"
+  }
+}
+```
+
+## Your first check
+
+<Steps>
+
+1. **Run the check.** From the project root:
+
+   ```sh
+   npx bindwise check
+   ```
+
+   Bindwise walks the directory, finds every `wrangler.toml`, `wrangler.json` and `wrangler.jsonc` (skipping `node_modules`, `.wrangler` and `dist`), and lints each one.
+
+2. **Read the report.** Each finding shows the rule ID, the environment, the line in the config and a suggested fix. The exit code is `1` if there is at least one error.
+
+3. **Look at the matrix.** For a quick overview of what each environment actually gets:
+
+   ```sh
+   npx bindwise matrix
+   ```
+
+   ```txt
+   binding    kind     (top level)  staging  production
+   CACHE      kv       ✓            ✓        ✗
+   DB         d1       ✓            ✓        ✓
+   API_HOST   var      ✓            ✓        ✗
+   ```
+
+4. **Fix, or tune.** Fix what is real. If a rule does not fit your project, change its severity in a `bindwise.json`:
+
+   ```sh
+   npx bindwise init
+   ```
+
+   See [Configuration](/bindwise/guides/configuration/) for every option.
+
+</Steps>
+
+## Exit codes
+
+| Code | Meaning |
+| ---- | ------- |
+| `0`  | No errors. Warnings and info findings may still be printed. |
+| `1`  | At least one error, or more warnings than `--max-warnings` allows. |
+| `2`  | Usage or configuration error, such as an unknown flag or an invalid `bindwise.json`. |
+
+<Aside type="tip">
+Run Bindwise on every pull request with the [GitHub Action](/bindwise/guides/ci/). Configuration bugs are cheapest to fix before they are merged.
+</Aside>

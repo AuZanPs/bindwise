@@ -1,0 +1,107 @@
+---
+title: BW013 nodejs-compat
+description: "Reports source that imports Node.js built-ins while nodejs_compat is missing from compatibility_flags."
+---
+
+import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import RuleMeta from '../../../components/RuleMeta.astro';
+
+<RuleMeta id="BW013" />
+
+## What it catches
+
+Source files that import a Node.js built-in module, as `node:buffer`, `node:crypto` or a bare name such as `"buffer"` or `"crypto"`, while `nodejs_compat` is not in `compatibility_flags` for the top level or the environment.
+
+## Why it matters
+
+Workers provide Node.js APIs only when the `nodejs_compat` flag is set. Without it, the import fails to resolve when you build or deploy, or a polyfill is bundled in its place with different behaviour. Because `compatibility_flags` is set per environment, it is possible to have the flag locally and not in production.
+
+## Example report
+
+```txt
+warning BW013 src/lib/sign.ts imports "node:crypto" but nodejs_compat is not enabled
+   ┌─ src/lib/sign.ts
+  1 │ import { createHmac } from 'node:crypto';
+    │                            ^^^^^^^^^^^^^
+    = fix add compatibility_flags = ["nodejs_compat"]
+```
+
+## Bad
+
+<Tabs syncKey="config-format">
+<TabItem label="wrangler.toml">
+
+```toml title="wrangler.toml"
+name = "acme-api"
+main = "src/index.ts"
+compatibility_date = "2026-10-01"
+```
+
+</TabItem>
+<TabItem label="wrangler.jsonc">
+
+```jsonc title="wrangler.jsonc"
+{
+  "name": "acme-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-10-01"
+}
+```
+
+</TabItem>
+</Tabs>
+
+```ts title="src/lib/sign.ts"
+import { createHmac } from 'node:crypto';
+
+export const sign = (key: string, body: string) =>
+  createHmac('sha256', key).update(body).digest('hex');
+```
+
+
+## Good
+
+<Tabs syncKey="config-format">
+<TabItem label="wrangler.toml">
+
+```toml title="wrangler.toml"
+name = "acme-api"
+main = "src/index.ts"
+compatibility_date = "2026-10-01"
+compatibility_flags = ["nodejs_compat"]
+```
+
+</TabItem>
+<TabItem label="wrangler.jsonc">
+
+```jsonc title="wrangler.jsonc"
+{
+  "name": "acme-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-10-01",
+  "compatibility_flags": ["nodejs_compat"]
+}
+```
+
+</TabItem>
+</Tabs>
+
+
+If an environment sets its own `compatibility_flags`, include `nodejs_compat` there too.
+
+## Configure or disable
+
+Change the severity, or turn the rule off, in `bindwise.json`:
+
+```json title="bindwise.json"
+{
+  "rules": { "nodejs-compat": "off" }
+}
+```
+
+The ID works too: `"BW013": "off"`. Severities are `off`, `info`, `warning` and `error`; see [Configuration](/bindwise/guides/configuration/#rules).
+
+## Related rules
+
+- [BW008 compatibility-date](/bindwise/rules/bw008-compatibility-date/)
+- [BW011 undeclared-binding](/bindwise/rules/bw011-undeclared-binding/)
