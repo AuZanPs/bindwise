@@ -1,0 +1,29 @@
+name: Bug report
+description: Bindwise reported something wrong, or missed a real problem.
+labels: [bug]
+body:
+  - type: textarea
+    id: config
+    attributes:
+      label: Wrangler config (remove ids and secrets)
+      render: toml
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What Bindwise printed
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Bindwise and Wrangler versions
+      placeholder: bindwise 0.1.0, wrangler 4.x

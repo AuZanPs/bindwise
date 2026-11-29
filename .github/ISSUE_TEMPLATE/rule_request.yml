@@ -1,0 +1,20 @@
+name: Rule request
+description: Suggest a new check for a Wrangler mistake you've hit.
+labels: [rule]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: The mistake
+      description: What went wrong, and how did it show up (deploy error, runtime error, data in the wrong place)?
+    validations:
+      required: true
+  - type: textarea
+    id: example
+    attributes:
+      label: Minimal config that shows it
+      render: toml
+  - type: textarea
+    id: docs
+    attributes:
+      label: Cloudflare docs or issues that describe the behaviour

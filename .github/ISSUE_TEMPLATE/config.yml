@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Questions and Bindwise Cloud waitlist
+    url: https://github.com/AuZanPs/bindwise/discussions
+    about: Ask a question or join the hosted-tier waitlist.

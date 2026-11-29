@@ -1,0 +1,83 @@
+name: Bindwise
+description: Lint Cloudflare Workers Wrangler configs for missing environment bindings, secrets in vars and more.
+author: Auzan PS
+branding:
+  icon: check-square
+  color: blue
+
+inputs:
+  path:
+    description: Directory or config file to check.
+    default: "."
+  format:
+    description: "Output format: github (inline annotations), sarif, json, markdown or pretty."
+    default: github
+  output:
+    description: File to write the report to. Defaults to bindwise.sarif when format is sarif.
+    default: ""
+  fail-on:
+    description: "Fail the step on: error or warning."
+    default: error
+  version:
+    description: Bindwise version to run from npm.
+    default: latest
+  working-directory:
+    description: Directory to run in.
+    default: "."
+
+outputs:
+  errors:
+    description: Number of errors found.
+    value: ${{ steps.summary.outputs.errors }}
+  warnings:
+    description: Number of warnings found.
+    value: ${{ steps.summary.outputs.warnings }}
+  report:
+    description: Path of the written report, if any.
+    value: ${{ steps.run.outputs.report }}
+
+runs:
+  using: composite
+  steps:
+    - name: Run Bindwise
+      id: run
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      env:
+        BW_PATH: ${{ inputs.path }}
+        BW_FORMAT: ${{ inputs.format }}
+        BW_OUTPUT: ${{ inputs.output }}
+        BW_FAIL_ON: ${{ inputs.fail-on }}
+        BW_VERSION: ${{ inputs.version }}
+      run: |
+        set +e
+        out="$BW_OUTPUT"
+        if [ -z "$out" ] && [ "$BW_FORMAT" = "sarif" ]; then out="bindwise.sarif"; fi
+        args=(check "$BW_PATH" --format "$BW_FORMAT")
+        if [ -n "$out" ]; then args+=(--output "$out"); fi
+        if [ "$BW_FAIL_ON" = "warning" ]; then args+=(--max-warnings 0); fi
+        npx --yes "bindwise@$BW_VERSION" "${args[@]}"
+        code=$?
+        npx --yes "bindwise@$BW_VERSION" check "$BW_PATH" --format json --output "$RUNNER_TEMP/bindwise.json" >/dev/null 2>&1
+        echo "report=$out" >> "$GITHUB_OUTPUT"
+        echo "exit_code=$code" >> "$GITHUB_OUTPUT"
+        exit 0
+    - name: Summarize
+      id: summary
+      shell: bash
+      run: |
+        node -e '
+          const fs = require("fs");
+          const f = process.env.RUNNER_TEMP + "/bindwise.json";
+          if (!fs.existsSync(f)) process.exit(0);
+          const { summary } = JSON.parse(fs.readFileSync(f, "utf8"));
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, `errors=${summary.errors}\nwarnings=${summary.warnings}\n`);
+          fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,
+            `### Bindwise\n\n${summary.errors} errors, ${summary.warnings} warnings, ${summary.infos} infos in ${summary.configs} configs.\n`);
+        '
+    - name: Fail on findings
+      if: steps.run.outputs.exit_code != '0'
+      shell: bash
+      run: |
+        echo "Bindwise found problems (exit code ${{ steps.run.outputs.exit_code }})."
+        exit 1
