@@ -5,8 +5,14 @@ import { RULES } from "../dist/index.js";
 const severity = { enum: ["off", "info", "warning", "error"] };
 const ruleProps = {};
 for (const r of RULES) {
-  ruleProps[r.id] = { ...severity, description: `${r.name}: ${r.summary} (default: ${r.severity})` };
-  ruleProps[r.name] = { ...severity, description: `${r.id}: ${r.summary} (default: ${r.severity})` };
+  ruleProps[r.id] = {
+    ...severity,
+    description: `${r.name}: ${r.summary} (default: ${r.severity})`,
+  };
+  ruleProps[r.name] = {
+    ...severity,
+    description: `${r.id}: ${r.summary} (default: ${r.severity})`,
+  };
 }
 
 const schema = {
