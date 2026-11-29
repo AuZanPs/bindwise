@@ -1,0 +1,9 @@
+node_modules
+dist
+coverage
+.astro
+docs/dist
+*.log
+.DS_Store
+.env
+.dev.vars

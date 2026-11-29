@@ -1,0 +1,402 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://unpkg.com/bindwise/schema.json",
+  "title": "Bindwise configuration",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "rules": {
+      "type": "object",
+      "description": "Rule severities by id (BW001) or name (env-missing-binding).",
+      "properties": {
+        "BW001": {
+          "enum": [
+            "off",
+            "info",
+            "warning",
+            "error"
+          ],
+          "description": "env-missing-binding: A binding declared at the top level (or in another environment) is missing from a named environment. (default: error)"
+        },
+        "env-missing-binding": {
+          "enum": [
+            "off",
+            "info",
+            "warning",
+            "error"
+          ],
+          "description": "BW001: A binding declared at the top level (or in another environment) is missing from a named environment. (default: error)"
+        },
+        "BW002": {
+          "enum": [
+            "off",
+            "info",
+            "warning",
+            "error"
+          ],
+          "description": "env-missing-var: A var declared at the top level (or in another environment) is missing from a named environment. (default: error)"
+        },
+        "env-missing-var": {
+          "enum": [
+            "off",
+            "info",
+            "warning",
+            "error"
+          ],
+          "description": "BW002: A var declared at the top level (or in another environment) is missing from a named environment. (default: error)"
+        },
+        "BW003": {
+          "enum": [
+            "off",
+            "info",
+            "warning",
+            "error"
+          ],
+          "description": "service-env-target: A service binding inside a named environment targets the same Worker as the top level. (default: warning)"
+        },
+        "service-env-target": {
+          "enum": [
+            "off",
+            "info",
+            "warning",
+            "error"
+          ],
+          "description": "BW003: A service binding inside a named environment targets the same Worker as the top level. (default: warning)"
+        },
+        "BW004": {
+          "enum": [
+            "off",
+            "info",
+            "warning",
+            "error"
+          ],
+          "description": "shared-resource: A production environment shares a stateful resource with a non-production environment. (default: warning)"
+        },
+        "shared-resource": {
+          "enum": [
+            "off",
+            "info",
+            "warning",
+            "error"
+          ],
+          "description": "BW004: A production environment shares a stateful resource with a non-production environment. (default: warning)"
+        },
+        "BW005": {
+          "enum": [
+            "off",
+            "info",
+            "warning",
+            "error"
+          ],
+          "description": "missing-resource-id: A KV, D1, R2 or Hyperdrive binding has no resource id, so a deploy can create a new empty resource. (default: warning)"
+        },
+        "missing-resource-id": {
+          "enum": [
+            "off",
+            "info",
+            "warning",
+            "error"
+          ],
+          "description": "BW005: A KV, D1, R2 or Hyperdrive binding has no resource id, so a deploy can create a new empty resource. (default: warning)"
+        },
+        "BW006": {
+          "enum": [
+            "off",
+            "info",
+            "warning",
+            "error"
+          ],
+          "description": "remote-binding: A binding has remote: true, so local development reads and writes the deployed resource. (default: warning)"
+        },
+        "remote-binding": {
+          "enum": [
+            "off",
+            "info",
+            "warning",
+            "error"
+          ],
+          "description": "BW006: A binding has remote: true, so local development reads and writes the deployed resource. (default: warning)"
+        },
+        "BW007": {
+          "enum": [
+            "off",
+            "info",
+            "warning",
+            "error"
+          ],
+          "description": "secret-in-vars: A var looks like a secret. Vars are stored in plain text in your repo and the dashboard. (default: error)"
+        },
+        "secret-in-vars": {
+          "enum": [
+            "off",
+            "info",
+            "warning",
+            "error"
+          ],
+          "description": "BW007: A var looks like a secret. Vars are stored in plain text in your repo and the dashboard. (default: error)"
+        },
+        "BW008": {
+          "enum": [
+            "off",
+            "info",
+            "warning",
+            "error"
+          ],
+          "description": "compatibility-date: compatibility_date is missing, in the future, or older than the configured maximum age. (default: warning)"
+        },
+        "compatibility-date": {
+          "enum": [
+            "off",
+            "info",
+            "warning",
+            "error"
+          ],
+          "description": "BW008: compatibility_date is missing, in the future, or older than the configured maximum age. (default: warning)"
+        },
+        "BW009": {
+          "enum": [
+            "off",
+            "info",
+            "warning",
+            "error"
+          ],
+          "description": "do-missing-migration: A Durable Object binding for a local class has no migration that creates the class. (default: error)"
+        },
+        "do-missing-migration": {
+          "enum": [
+            "off",
+            "info",
+            "warning",
+            "error"
+          ],
+          "description": "BW009: A Durable Object binding for a local class has no migration that creates the class. (default: error)"
+        },
+        "BW010": {
+          "enum": [
+            "off",
+            "info",
+            "warning",
+            "error"
+          ],
+          "description": "duplicate-binding: Two bindings share a name in the same environment. (default: error)"
+        },
+        "duplicate-binding": {
+          "enum": [
+            "off",
+            "info",
+            "warning",
+            "error"
+          ],
+          "description": "BW010: Two bindings share a name in the same environment. (default: error)"
+        },
+        "BW011": {
+          "enum": [
+            "off",
+            "info",
+            "warning",
+            "error"
+          ],
+          "description": "undeclared-binding: Source code reads a binding from env that no environment declares. (default: error)"
+        },
+        "undeclared-binding": {
+          "enum": [
+            "off",
+            "info",
+            "warning",
+            "error"
+          ],
+          "description": "BW011: Source code reads a binding from env that no environment declares. (default: error)"
+        },
+        "BW012": {
+          "enum": [
+            "off",
+            "info",
+            "warning",
+            "error"
+          ],
+          "description": "unused-binding: A binding is declared but never referenced in source code. (default: info)"
+        },
+        "unused-binding": {
+          "enum": [
+            "off",
+            "info",
+            "warning",
+            "error"
+          ],
+          "description": "BW012: A binding is declared but never referenced in source code. (default: info)"
+        },
+        "BW013": {
+          "enum": [
+            "off",
+            "info",
+            "warning",
+            "error"
+          ],
+          "description": "nodejs-compat: Source imports Node.js built-ins but nodejs_compat is not enabled. (default: warning)"
+        },
+        "nodejs-compat": {
+          "enum": [
+            "off",
+            "info",
+            "warning",
+            "error"
+          ],
+          "description": "BW013: Source imports Node.js built-ins but nodejs_compat is not enabled. (default: warning)"
+        },
+        "BW014": {
+          "enum": [
+            "off",
+            "info",
+            "warning",
+            "error"
+          ],
+          "description": "assets-partial-override: An environment's assets block replaces the top-level one but drops fields it sets. (default: warning)"
+        },
+        "assets-partial-override": {
+          "enum": [
+            "off",
+            "info",
+            "warning",
+            "error"
+          ],
+          "description": "BW014: An environment's assets block replaces the top-level one but drops fields it sets. (default: warning)"
+        },
+        "BW015": {
+          "enum": [
+            "off",
+            "info",
+            "warning",
+            "error"
+          ],
+          "description": "workers-dev-production: A production environment with routes still exposes a public workers.dev URL. (default: info)"
+        },
+        "workers-dev-production": {
+          "enum": [
+            "off",
+            "info",
+            "warning",
+            "error"
+          ],
+          "description": "BW015: A production environment with routes still exposes a public workers.dev URL. (default: info)"
+        },
+        "BW016": {
+          "enum": [
+            "off",
+            "info",
+            "warning",
+            "error"
+          ],
+          "description": "multiple-config-files: More than one Wrangler config file in the same directory. (default: warning)"
+        },
+        "multiple-config-files": {
+          "enum": [
+            "off",
+            "info",
+            "warning",
+            "error"
+          ],
+          "description": "BW016: More than one Wrangler config file in the same directory. (default: warning)"
+        },
+        "BW017": {
+          "enum": [
+            "off",
+            "info",
+            "warning",
+            "error"
+          ],
+          "description": "dev-vars-ignored: A local secrets file (.dev.vars or .env) is not covered by .gitignore. (default: error)"
+        },
+        "dev-vars-ignored": {
+          "enum": [
+            "off",
+            "info",
+            "warning",
+            "error"
+          ],
+          "description": "BW017: A local secrets file (.dev.vars or .env) is not covered by .gitignore. (default: error)"
+        },
+        "BW018": {
+          "enum": [
+            "off",
+            "info",
+            "warning",
+            "error"
+          ],
+          "description": "secrets-required: secrets.required is out of sync with .dev.vars.example or overlaps vars. (default: warning)"
+        },
+        "secrets-required": {
+          "enum": [
+            "off",
+            "info",
+            "warning",
+            "error"
+          ],
+          "description": "BW018: secrets.required is out of sync with .dev.vars.example or overlaps vars. (default: warning)"
+        }
+      },
+      "additionalProperties": false
+    },
+    "productionEnvs": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": [
+        "production",
+        "prod",
+        "live"
+      ],
+      "description": "Environment names treated as production."
+    },
+    "sourceGlobs": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": [
+        "src/**/*.{ts,tsx,js,jsx,mjs,cjs,mts,cts}"
+      ],
+      "description": "Source files (relative to each Wrangler config) used for code checks."
+    },
+    "compatibilityMaxAgeDays": {
+      "type": "number",
+      "minimum": 1,
+      "default": 365,
+      "description": "How old compatibility_date may get before BW008 warns."
+    },
+    "ignore": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Globs of configs to skip."
+    },
+    "suppress": {
+      "type": "array",
+      "description": "Silence specific findings.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "rule": {
+            "type": "string"
+          },
+          "env": {
+            "type": "string",
+            "description": "Environment name, or \"top-level\"."
+          },
+          "binding": {
+            "type": "string"
+          },
+          "file": {
+            "type": "string",
+            "description": "Config path relative to the working directory."
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,92 @@
+{
+  "name": "bindwise",
+  "version": "0.1.0",
+  "description": "Lint Cloudflare Workers Wrangler configs: catch bindings and vars missing from environments, service bindings that hit production, secrets in vars, and drift from what is deployed.",
+  "keywords": [
+    "cloudflare",
+    "workers",
+    "wrangler",
+    "lint",
+    "linter",
+    "bindings",
+    "d1",
+    "kv",
+    "r2",
+    "durable-objects",
+    "ci",
+    "sarif"
+  ],
+  "license": "MIT",
+  "author": "Auzan PS (https://github.com/AuZanPs)",
+  "homepage": "https://auzanps.github.io/bindwise",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/AuZanPs/bindwise.git"
+  },
+  "bugs": {
+    "url": "https://github.com/AuZanPs/bindwise/issues"
+  },
+  "type": "module",
+  "bin": {
+    "bindwise": "./dist/cli.js"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./schema.json": "./schema.json",
+    "./package.json": "./package.json",
+    "./core": {
+      "types": "./dist/core.d.ts",
+      "import": "./dist/core.js"
+    }
+  },
+  "files": [
+    "dist",
+    "schema.json",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "packageManager": "pnpm@10.28.0",
+  "scripts": {
+    "build": "tsup && node scripts/build-schema.mjs",
+    "dev": "tsup --watch",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "coverage": "vitest run --coverage",
+    "lint": "biome check .",
+    "format": "biome format --write .",
+    "schema": "node scripts/build-schema.mjs",
+    "check": "pnpm lint && pnpm typecheck && pnpm build && pnpm test",
+    "changeset": "changeset",
+    "release": "pnpm check && changeset publish"
+  },
+  "dependencies": {
+    "cac": "^7.1.1",
+    "jsonc-parser": "^3.3.1",
+    "picocolors": "^1.1.1",
+    "smol-toml": "^1.9.1",
+    "tinyglobby": "^0.2.17"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.9",
+    "@changesets/changelog-github": "^2.0.0",
+    "@changesets/cli": "^3.1.0",
+    "@types/node": "^26.6.11",
+    "@vitest/coverage-v8": "^5.1.2",
+    "tsup": "^9.0.0",
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  }
+}
