@@ -19,7 +19,7 @@
   },
   "dependencies": {
     "bindwise": "workspace:*",
-    "hono": "^4.13.23",
+    "hono": "^4.13.26",
     "zod": "^4.6.7"
   },
   "devDependencies": {
